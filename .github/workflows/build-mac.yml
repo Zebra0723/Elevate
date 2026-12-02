@@ -64,6 +64,18 @@ jobs:
           "$APP" --orders-sample snapshots/ordertrack-sample.json --now 2026-12-02T10:00:00Z
           "$APP" --orders-report snapshots/ordertrack-sample.json --now 2026-12-02T10:00:00Z | tee snapshots/orders-report.txt
 
+      - name: Check lyrics lookups
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          APP=build/Elevate.app/Contents/MacOS/Elevate
+          mkdir -p snapshots
+          {
+            echo "exact:";   "$APP" --lyrics-report "The Weeknd" "Blinding Lights" "After Hours" 200
+            echo "search:";  "$APP" --lyrics-report "The Weeknd" "Blinding Lights - 2020 Remaster" "Some Other Album" 201
+            echo "missing:"; "$APP" --lyrics-report "Nobody At All" "A Song That Does Not Exist 0x7f3a" "" 123
+          } | tee snapshots/lyrics-report.txt
+
       - name: Check the tennis report runs
         continue-on-error: true
         timeout-minutes: 1

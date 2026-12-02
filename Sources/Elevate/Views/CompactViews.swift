@@ -8,6 +8,21 @@ struct CompactMusicView: View {
     @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
+        if viewModel.showsLyricStrip {
+            VStack(spacing: 0) {
+                row
+                    .frame(height: viewModel.notchSize.height)
+                LyricStrip(lyrics: viewModel.lyrics, tint: settings.accent(album: nowPlaying.artworkColor))
+                    .frame(maxHeight: .infinity)
+                    .padding(.bottom, 2)
+                    .transition(.opacity)
+            }
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         CompactRow(gap: viewModel.notchSize.width) {
             ArtworkView(image: nowPlaying.artwork, size: max(16, viewModel.notchSize.height - 12), corner: 6)
                 .matchedGeometryEffect(id: "artwork", in: namespace)

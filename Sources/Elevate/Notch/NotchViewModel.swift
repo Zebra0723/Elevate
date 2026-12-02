@@ -70,6 +70,7 @@ final class NotchViewModel: ObservableObject {
     let battery: BatteryService
     let orders: OrderTrackService
     let tennis: TennisBotService
+    let lyrics: LyricsService
 
     /// Size of the hardware notch, or of the stand-in on screens without one.
     @Published var notchSize = CGSize(width: 185, height: 32)
@@ -79,6 +80,8 @@ final class NotchViewModel: ObservableObject {
     @Published private(set) var isExpanded = false
     @Published private(set) var alert: NotchAlert?
     @Published private(set) var musicActive = false
+    /// The playing song has synced lyrics.
+    @Published private(set) var hasLyrics = false
     /// The page picked in the open notch; see `activeTab`.
     @Published var tab: NotchTab = .home
 
@@ -88,11 +91,23 @@ final class NotchViewModel: ObservableObject {
     private var alertTask: Task<Void, Never>?
     private var musicIdleTask: Task<Void, Never>?
 
-    init(nowPlaying: NowPlayingService, battery: BatteryService, orders: OrderTrackService, tennis: TennisBotService) {
+    init(
+        nowPlaying: NowPlayingService,
+        battery: BatteryService,
+        orders: OrderTrackService,
+        tennis: TennisBotService,
+        lyrics: LyricsService
+    ) {
         self.nowPlaying = nowPlaying
         self.battery = battery
         self.orders = orders
         self.tennis = tennis
+        self.lyrics = lyrics
+        hasLyrics = lyrics.hasSyncedLyrics
+        lyrics.onAvailabilityChange = { [weak self] in
+            guard let self else { return }
+            self.hasLyrics = self.lyrics.hasSyncedLyrics
+        }
         nowPlaying.onTrackChange = { [weak self] old, new in
             self?.trackChanged(old: old, new: new)
         }
@@ -141,6 +156,18 @@ final class NotchViewModel: ObservableObject {
         }
     }
 
+    /// The line being sung shows under the closed notch while music plays.
+    var showsLyricStrip: Bool {
+        hasLyrics && settings.lyricsEnabled && settings.lyricsUnderNotch
+    }
+
+    /// Scrolling lyrics take the clock's place in the open notch.
+    var showsLyricsColumn: Bool {
+        hasLyrics && settings.lyricsEnabled && settings.lyricsInOpenNotch && nowPlaying.track != nil
+    }
+
+    var lyricStripHeight: CGFloat { 22 }
+
     /// On screens without a notch there is nothing to cover when idle.
     var isShapeVisible: Bool {
         hasPhysicalNotch || mode != .idle
@@ -157,6 +184,11 @@ final class NotchViewModel: ObservableObject {
         case .peek:
             return CGSize(width: notch.width + 18, height: notch.height + 6)
         case .compact:
+            if showsLyricStrip {
+                let width = max(notch.width + 2 * 86, 350)
+                let height = notch.height + lyricStripHeight
+                return isHovering ? CGSize(width: width + 14, height: height + 4) : CGSize(width: width, height: height)
+            }
             let width = notch.width + 2 * compactSideWidth
             return isHovering
                 ? CGSize(width: width + 14, height: notch.height + 4)
@@ -189,7 +221,8 @@ final class NotchViewModel: ObservableObject {
     var bottomRadius: CGFloat {
         switch mode {
         case .idle: return 10
-        case .peek, .compact: return 13
+        case .peek: return 13
+        case .compact: return showsLyricStrip ? 18 : 13
         case .alert: return alert?.isTall == true ? 22 : 13
         case .expanded: return CGFloat(settings.roundness)
         }

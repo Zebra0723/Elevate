@@ -67,6 +67,9 @@ final class AppSettings: ObservableObject {
         static let animationSpeed = "animationSpeed"
         static let showCompactMusic = "showCompactMusic"
         static let songChangePopup = "songChangePopup"
+        static let lyricsEnabled = "lyricsEnabled"
+        static let lyricsUnderNotch = "lyricsUnderNotch"
+        static let lyricsInOpenNotch = "lyricsInOpenNotch"
         static let openOnHover = "openOnHover"
         static let hoverDelay = "hoverDelay"
         static let haptics = "haptics"
@@ -104,6 +107,12 @@ final class AppSettings: ObservableObject {
 
     @Published var showCompactMusic: Bool { didSet { defaults.set(showCompactMusic, forKey: Key.showCompactMusic) } }
     @Published var songChangePopup: Bool { didSet { defaults.set(songChangePopup, forKey: Key.songChangePopup) } }
+    /// Synced lyrics from LRCLIB.
+    @Published var lyricsEnabled: Bool { didSet { defaults.set(lyricsEnabled, forKey: Key.lyricsEnabled) } }
+    /// The line being sung, just under the closed notch.
+    @Published var lyricsUnderNotch: Bool { didSet { defaults.set(lyricsUnderNotch, forKey: Key.lyricsUnderNotch) } }
+    /// Scrolling lyrics in place of the clock in the open notch.
+    @Published var lyricsInOpenNotch: Bool { didSet { defaults.set(lyricsInOpenNotch, forKey: Key.lyricsInOpenNotch) } }
 
     // MARK: Behaviour
 
@@ -154,6 +163,9 @@ final class AppSettings: ObservableObject {
         animationSpeed = d.object(forKey: Key.animationSpeed) as? Double ?? 1
         showCompactMusic = d.object(forKey: Key.showCompactMusic) as? Bool ?? true
         songChangePopup = d.object(forKey: Key.songChangePopup) as? Bool ?? true
+        lyricsEnabled = d.object(forKey: Key.lyricsEnabled) as? Bool ?? true
+        lyricsUnderNotch = d.object(forKey: Key.lyricsUnderNotch) as? Bool ?? true
+        lyricsInOpenNotch = d.object(forKey: Key.lyricsInOpenNotch) as? Bool ?? true
         openOnHover = d.object(forKey: Key.openOnHover) as? Bool ?? true
         hoverDelay = d.object(forKey: Key.hoverDelay) as? Double ?? 0.25
         haptics = d.object(forKey: Key.haptics) as? Bool ?? true
@@ -183,6 +195,9 @@ final class AppSettings: ObservableObject {
         animationSpeed = 1
         showCompactMusic = true
         songChangePopup = true
+        lyricsEnabled = true
+        lyricsUnderNotch = true
+        lyricsInOpenNotch = true
         openOnHover = true
         hoverDelay = 0.25
         haptics = true

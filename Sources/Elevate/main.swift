@@ -36,6 +36,37 @@ MainActor.assumeIsolated {
         exit(0)
     }
 
+    // `Elevate --lyrics-report <artist> <title> [album] [seconds]` looks a
+    // song up on LRCLIB and prints what was found (not the words).
+    if let flag = args.firstIndex(of: "--lyrics-report") {
+        let rest = Array(args[(flag + 1)...].prefix { !$0.hasPrefix("--") })
+        let artist = rest.count > 0 ? rest[0] : ""
+        let title = rest.count > 1 ? rest[1] : ""
+        let album = rest.count > 2 ? rest[2] : ""
+        let duration = rest.count > 3 ? Double(rest[3]) ?? 0 : 0
+        Task.detached {
+            let result = await LyricsService.fetch(title: title, artist: artist, album: album, duration: duration)
+            switch result {
+            case .found(let lyrics):
+                func clock(_ seconds: Double) -> String {
+                    String(format: "%d:%02d", Int(seconds) / 60, Int(seconds) % 60)
+                }
+                let sung = lyrics.lines.filter { !$0.text.isEmpty }
+                let start = sung.first.map { clock($0.time) } ?? "-"
+                let end = sung.last.map { clock($0.time) } ?? "-"
+                print("found: \(lyrics.lines.count) timed lines (\(sung.count) sung, \(start) to \(end)), instrumental: \(lyrics.instrumental)")
+                let middle = lyrics.index(at: (lyrics.lines.last?.time ?? 0) / 2)
+                print("line at the halfway point: \(middle.map { "\($0)" } ?? "none")")
+            case .notFound:
+                print("not found")
+            case .failed:
+                print("couldn't reach LRCLIB")
+            }
+            exit(0)
+        }
+        dispatchMain()
+    }
+
     // `Elevate --tennis-report` prints what Elevate sees of TennisTVBot.
     if args.contains("--tennis-report") {
         Task.detached {

@@ -76,9 +76,15 @@ struct ExpandedView: View {
                     HStack(alignment: .center, spacing: 18) {
                         NowPlayingPanel(nowPlaying: nowPlaying, namespace: namespace)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        if settings.showClock {
+                        if viewModel.showsLyricsColumn {
+                            LyricsColumn(lyrics: viewModel.lyrics, tint: settings.accent(album: nowPlaying.artworkColor))
+                                .frame(width: 212 * settings.size.factor)
+                                .padding(.vertical, 2)
+                                .transition(.opacity)
+                        } else if settings.showClock {
                             ClockPanel(use24Hour: settings.use24HourClock)
                                 .frame(width: 128 * settings.size.factor)
+                                .transition(.opacity)
                         }
                     }
                     .padding(.horizontal, 22)

@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var battery: BatteryService?
     private var orders: OrderTrackService?
     private var tennis: TennisBotService?
+    private var lyrics: LyricsService?
     private var viewModel: NotchViewModel?
 
     static let updateCommand =
@@ -18,13 +19,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let battery = BatteryService()
         let orders = OrderTrackService()
         let tennis = TennisBotService()
-        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis)
+        let lyrics = LyricsService(nowPlaying: nowPlaying)
+        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis, lyrics: lyrics)
         let controller = NotchController(viewModel: viewModel)
 
         self.nowPlaying = nowPlaying
         self.battery = battery
         self.orders = orders
         self.tennis = tennis
+        self.lyrics = lyrics
         self.viewModel = viewModel
         self.controller = controller
 
@@ -34,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         battery.start()
         orders.start()
         tennis.start()
+        lyrics.start()
         SettingsWindowController.shared.orders = orders
         SettingsWindowController.shared.tennis = tennis
         setUpStatusItem()
@@ -69,6 +73,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(action("Customise…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(disabled("Now Playing: \(nowPlaying?.statusText ?? "Off")"))
+        if AppSettings.shared.lyricsEnabled, let lyrics {
+            menu.addItem(disabled("Lyrics: \(lyrics.statusText)"))
+        }
         if AppSettings.shared.ordersEnabled, let orders {
             menu.addItem(action("Orders: \(orders.statusText)", #selector(openOrders)))
         }

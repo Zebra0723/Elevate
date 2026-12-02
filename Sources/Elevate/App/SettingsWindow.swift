@@ -70,6 +70,7 @@ final class NotchPreviewModel: ObservableObject {
     let battery: BatteryService
     let orders: OrderTrackService
     let tennis: TennisBotService
+    let lyrics: LyricsService
     let viewModel: NotchViewModel
     let sampleOrders = SampleOrders.summary()
     let sampleTennis = SampleTennis.summary()
@@ -79,12 +80,14 @@ final class NotchPreviewModel: ObservableObject {
         battery = BatteryService()
         orders = OrderTrackService()
         tennis = TennisBotService()
-        viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis)
+        lyrics = LyricsService(nowPlaying: nowPlaying)
+        viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis, lyrics: lyrics)
         viewModel.notchSize = CGSize(width: 185, height: 32)
         battery.setPreview(percent: 82, charging: true)
         nowPlaying.setPreview(track: SampleMusic.track(), artwork: SampleMusic.artwork())
         orders.setPreview(sampleOrders)
         tennis.setPreview(sampleTennis)
+        lyrics.setPreview(SampleMusic.lyrics(), at: SampleMusic.track().elapsed)
         show(.open)
     }
 
@@ -207,9 +210,19 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Music") {
+                Section {
                     Toggle("Show music beside the camera", isOn: $settings.showCompactMusic)
                     Toggle("Pop up when the song changes", isOn: $settings.songChangePopup)
+                    Toggle("Lyrics", isOn: $settings.lyricsEnabled)
+                    Group {
+                        Toggle("Lyrics under the notch while playing", isOn: $settings.lyricsUnderNotch)
+                        Toggle("Lyrics instead of the clock when open", isOn: $settings.lyricsInOpenNotch)
+                    }
+                    .disabled(!settings.lyricsEnabled)
+                } header: {
+                    Text("Music")
+                } footer: {
+                    Text("Synced lyrics come from LRCLIB (lrclib.net), a free, open lyrics database. Elevate sends it the song's title, artist, album and length, and remembers lyrics it has found.")
                 }
 
                 Section("Behaviour") {

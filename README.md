@@ -1,6 +1,6 @@
 # Elevate
 
-A custom interface layer for macOS. First up: a dynamic notch that turns the MacBook camera housing into a live, interactive island (music, charging, your OrderTrack orders, your tennis bot, and much more on the way; see [ROADMAP.md](ROADMAP.md)).
+A custom interface layer for macOS. First up: a dynamic notch that turns the MacBook camera housing into a live, interactive island (music with live lyrics, charging, your OrderTrack orders, your tennis bot, and much more on the way; see [ROADMAP.md](ROADMAP.md)).
 
 ## Install or update
 
@@ -17,7 +17,7 @@ Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu ha
 Open it from the menu bar icon or the gear in the open notch. A live preview at the top shows the notch (open, music, new song, charging, orders, new order, tennis, new picks) as you change things.
 
 - Look: colour (match album art or your own), visualiser (bars, wave, off), open notch size, corner roundness, album glow, header text, clock (on/off, 24-hour), battery in header, animation speed
-- Music: music beside the camera, song change pop-up
+- Music: music beside the camera, song change pop-up, lyrics (on or off, under the notch, instead of the clock when open)
 - Behaviour: open on hover and hover delay, haptics, quit other notch apps, launch at login
 - Alerts: charging and low battery pop-ups
 - OrderTrack: status, Orders tab on or off, new order pop-ups, daily reminders, hide money amounts
@@ -29,6 +29,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Hover: the notch swells; rest on it (or click) and it drops open.
 - Music from Spotify (other apps are ignored): album art and bouncing bars either side of the camera, tinted with the album colour. Open it for big artwork, title, artist, a draggable progress bar and previous / play-pause / next. Click the artwork to bring Spotify to the front. Spotify shows even while it's paused and another app (a browser video, say) is playing.
 - When a new song starts, the notch drops a little to show its title and artist, then tucks back.
+- Live lyrics: while a song plays, the line being sung shows just under the notch, each new line rising in as the last floats away. Open the notch and the lyrics scroll beside the player in place of the clock. They come from [LRCLIB](https://lrclib.net), a free, open lyrics database, and found lyrics are remembered so each song is looked up once. Songs without synced lyrics just show the music as before.
 - Album art glides between the small, pop-up and open notch; the open notch glows softly in the album's colour.
 - Charging, unplugged, fully charged and low battery pop-ups.
 - Only one notch app at a time: the installer quits boring.notch, Atoll, NotchNook, Alcove, DynamicNotch, NotchDrop, MewNotch, NotchFree, Dynamic Lake, MediaMate and Notchmeister, and Elevate quits them whenever they start (switch off in Customise).
@@ -98,6 +99,8 @@ The token is kept in your login Keychain. If you're signed in to the GitHub CLI 
 | `Notch/NotchShape.swift` | The animatable notch outline |
 | `Views/` | Compact, alert and expanded content |
 | `Services/NowPlayingService.swift` | Spotify's now playing state and controls |
+| `Services/LyricsService.swift` | Finds synced lyrics on LRCLIB and follows playback line by line |
+| `Services/LyricsData.swift` | Reads LRC lyrics and LRCLIB's replies |
 | `Services/BatteryService.swift` | Battery level and charging events |
 | `Services/NotchAppGuard.swift` | Quits other notch apps |
 | `Services/OrderTrackData.swift` | Reads OrderTrack's data and works out what its Home page shows |

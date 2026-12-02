@@ -20,7 +20,9 @@ enum SnapshotRenderer {
         let tennis = TennisBotService()
         let sampleTennis = SampleTennis.summary()
         tennis.setPreview(sampleTennis)
-        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis)
+        let lyrics = LyricsService(nowPlaying: nowPlaying)
+        lyrics.setPreview(nil, at: 0)
+        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis, lyrics: lyrics)
         viewModel.notchSize = CGSize(width: 185, height: 32)
 
         let states: [(String, () -> Void)] = [
@@ -91,6 +93,18 @@ enum SnapshotRenderer {
             ("10d-tennis-not-connected", {
                 tennis.setPreview(nil, status: .notConnected)
                 viewModel.applyPreview(hovering: true, expanded: true, tab: .tennis)
+            }),
+            ("3c-compact-lyrics", {
+                nowPlaying.setPreview(track: track, artwork: artwork)
+                lyrics.setPreview(SampleMusic.lyrics(), at: track.elapsed)
+                viewModel.applyPreview(music: true)
+            }),
+            ("6b-expanded-lyrics", {
+                viewModel.applyPreview(hovering: true, expanded: true, music: true)
+            }),
+            ("3d-compact-lyrics-gap", {
+                lyrics.setPreview(SampleMusic.lyrics(), at: 40)
+                viewModel.applyPreview(music: true)
             }),
         ]
 

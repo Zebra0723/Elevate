@@ -29,7 +29,8 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [ ] AppleScript fallback for Music and Spotify if the adapter ever breaks
 - [ ] Seek with arrow keys while open; skip 15s for podcasts; shuffle and repeat
 - [ ] Favourite / like the current song (Music, Spotify via Web API)
-- [ ] Lyrics (LRCLIB, synced word by word), beside the player or under the closed notch
+- [x] Synced lyrics (LRCLIB), under the closed notch and beside the player when open
+- [ ] Word-by-word lyrics highlighting, lyrics offset adjust, Spotify's own lyrics as a fallback
 - [ ] Real audio-reactive visualiser (Core Audio process tap) (P)
 - [ ] Source picker (if you ever want more than Spotify) and per-app volume mixer
 - [ ] Minimal player mode, floating media controls
