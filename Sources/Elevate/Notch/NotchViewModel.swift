@@ -30,6 +30,8 @@ enum NotchAlert: Equatable {
     case tennisPicks(TennisPicks)
     /// One of TennisTVBot's bots was working and has now failed.
     case tennisFailure(TennisBotRun)
+    /// A screenshot was just taken.
+    case screenshot(ScreenshotItem)
 
     var isNowPlaying: Bool {
         if case .nowPlaying = self { return true }
@@ -50,8 +52,13 @@ enum NotchAlert: Equatable {
         }
     }
 
-    /// A card with an icon and two lines of text (orders and tennis).
-    var isCard: Bool { isOrder || isTennis }
+    var isScreenshot: Bool {
+        if case .screenshot = self { return true }
+        return false
+    }
+
+    /// A card with an icon and two lines of text (orders, tennis, screenshots).
+    var isCard: Bool { isOrder || isTennis || isScreenshot }
 
     /// Drops below the camera with a line of text, rather than staying level with it.
     var isTall: Bool { isNowPlaying || isCard }
@@ -62,6 +69,7 @@ enum NotchTab: String, CaseIterable {
     case home
     case orders
     case tennis
+    case screenshots
 }
 
 @MainActor
@@ -71,6 +79,7 @@ final class NotchViewModel: ObservableObject {
     let orders: OrderTrackService
     let tennis: TennisBotService
     let lyrics: LyricsService
+    let screenshots: ScreenshotService
 
     /// Size of the hardware notch, or of the stand-in on screens without one.
     @Published var notchSize = CGSize(width: 185, height: 32)
@@ -96,14 +105,19 @@ final class NotchViewModel: ObservableObject {
         battery: BatteryService,
         orders: OrderTrackService,
         tennis: TennisBotService,
-        lyrics: LyricsService
+        lyrics: LyricsService,
+        screenshots: ScreenshotService
     ) {
         self.nowPlaying = nowPlaying
         self.battery = battery
         self.orders = orders
         self.tennis = tennis
         self.lyrics = lyrics
+        self.screenshots = screenshots
         hasLyrics = lyrics.hasSyncedLyrics
+        screenshots.onNewScreenshot = { [weak self] item in
+            self?.newScreenshot(item)
+        }
         lyrics.onAvailabilityChange = { [weak self] in
             guard let self else { return }
             self.hasLyrics = self.lyrics.hasSyncedLyrics
@@ -153,6 +167,7 @@ final class NotchViewModel: ObservableObject {
         case .home: return true
         case .orders: return settings.ordersEnabled
         case .tennis: return settings.tennisEnabled
+        case .screenshots: return settings.screenshotsEnabled && settings.screenshotsTab
         }
     }
 
@@ -277,6 +292,8 @@ final class NotchViewModel: ObservableObject {
             tab = .orders
         } else if alert?.isTennis == true, settings.tennisEnabled {
             tab = .tennis
+        } else if alert?.isScreenshot == true, isTabEnabled(.screenshots) {
+            tab = .screenshots
         }
         open()
     }
@@ -350,6 +367,15 @@ final class NotchViewModel: ObservableObject {
     private func newPicks(_ picks: TennisPicks) {
         guard settings.tennisEnabled, settings.tennisPicksPopups else { return }
         show(.tennisPicks(picks), for: 5)
+    }
+
+    private func newScreenshot(_ item: ScreenshotItem) {
+        guard settings.screenshotsEnabled else { return }
+        // Already open on the Screenshots tab: it's right there.
+        guard !(isExpanded && activeTab == .screenshots) else { return }
+        if isExpanded { close() }
+        show(.screenshot(item), for: 6)
+        Haptics.tap()
     }
 
     private func botFailed(_ run: TennisBotRun) {

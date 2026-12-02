@@ -11,6 +11,8 @@ final class SettingsWindowController {
     var orders: OrderTrackService?
     /// The app's live TennisTVBot reader, for the status line and token.
     var tennis: TennisBotService?
+    /// The app's live screenshot watcher, for the status line.
+    var screenshots: ScreenshotService?
     private var window: NSWindow?
 
     func show() {
@@ -30,7 +32,7 @@ final class SettingsWindowController {
         window.title = "Customise Elevate"
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: SettingsView(liveOrders: orders, liveTennis: tennis))
+        window.contentView = NSHostingView(rootView: SettingsView(liveOrders: orders, liveTennis: tennis, liveShots: screenshots))
         window.center()
         return window
     }
@@ -45,6 +47,7 @@ enum PreviewState: String, CaseIterable, Identifiable {
     case newOrder
     case tennis
     case picks
+    case screenshot
 
     var id: String { rawValue }
 
@@ -52,12 +55,13 @@ enum PreviewState: String, CaseIterable, Identifiable {
         switch self {
         case .open: return "Open"
         case .music: return "Music"
-        case .song: return "Song"
+        case .song: return "New song"
         case .charging: return "Charging"
         case .orders: return "Orders"
         case .newOrder: return "New order"
         case .tennis: return "Tennis"
-        case .picks: return "Picks"
+        case .picks: return "New picks"
+        case .screenshot: return "Screenshot"
         }
     }
 }
@@ -71,6 +75,7 @@ final class NotchPreviewModel: ObservableObject {
     let orders: OrderTrackService
     let tennis: TennisBotService
     let lyrics: LyricsService
+    let screenshots: ScreenshotService
     let viewModel: NotchViewModel
     let sampleOrders = SampleOrders.summary()
     let sampleTennis = SampleTennis.summary()
@@ -81,13 +86,22 @@ final class NotchPreviewModel: ObservableObject {
         orders = OrderTrackService()
         tennis = TennisBotService()
         lyrics = LyricsService(nowPlaying: nowPlaying)
-        viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis, lyrics: lyrics)
+        screenshots = ScreenshotService()
+        viewModel = NotchViewModel(
+            nowPlaying: nowPlaying,
+            battery: battery,
+            orders: orders,
+            tennis: tennis,
+            lyrics: lyrics,
+            screenshots: screenshots
+        )
         viewModel.notchSize = CGSize(width: 185, height: 32)
         battery.setPreview(percent: 82, charging: true)
         nowPlaying.setPreview(track: SampleMusic.track(), artwork: SampleMusic.artwork())
         orders.setPreview(sampleOrders)
         tennis.setPreview(sampleTennis)
         lyrics.setPreview(SampleMusic.lyrics(), at: SampleMusic.track().elapsed)
+        screenshots.setPreview(SampleShots.items())
         show(.open)
     }
 
@@ -113,6 +127,10 @@ final class NotchPreviewModel: ObservableObject {
         case .picks:
             if let picks = sampleTennis.picks {
                 viewModel.applyPreview(alert: .tennisPicks(picks), music: true)
+            }
+        case .screenshot:
+            if let shot = screenshots.recent.first {
+                viewModel.applyPreview(alert: .screenshot(shot), music: true)
             }
         }
     }
@@ -149,6 +167,7 @@ struct SettingsView: View {
 
     var liveOrders: OrderTrackService?
     var liveTennis: TennisBotService?
+    var liveShots: ScreenshotService?
     @ObservedObject var settings = AppSettings.shared
     @StateObject var preview = NotchPreviewModel()
     @State var previewState: PreviewState = .open
@@ -163,8 +182,8 @@ struct SettingsView: View {
                         Text(state.label).tag(state)
                     }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 240)
             }
             .padding(.horizontal, 20)
             .padding(.top, 36)
@@ -297,6 +316,19 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    if let liveShots {
+                        ScreenshotStatusRow(shots: liveShots)
+                    }
+                    Toggle("Pop up when I take a screenshot", isOn: $settings.screenshotsEnabled)
+                    Toggle("Screenshots tab in the notch", isOn: $settings.screenshotsTab)
+                        .disabled(!settings.screenshotsEnabled)
+                } header: {
+                    Text("Screenshots")
+                } footer: {
+                    Text("Drag a screenshot from the notch into any app, or click it to copy. Elevate watches the folder macOS saves screenshots to (the Desktop unless you changed it in ⇧⌘5 → Options), so macOS asks once to let it see that folder. Tip: switch off Show Floating Thumbnail in ⇧⌘5 → Options and screenshots pop up straight away.")
+                }
+
+                Section {
                     HStack {
                         Text("Elevate \(Self.version)")
                             .foregroundStyle(.secondary)
@@ -333,6 +365,40 @@ struct SettingsView: View {
             // Leave the switch showing the real state below.
         }
         launchAtLogin = service.status == .enabled
+    }
+}
+
+/// "Watching Desktop", or how to let Elevate see the screenshot folder.
+struct ScreenshotStatusRow: View {
+    @ObservedObject var shots: ScreenshotService
+
+    var body: some View {
+        LabeledContent("Status") {
+            HStack(spacing: 10) {
+                Text(shots.statusText)
+                    .foregroundStyle(isProblem ? Color.orange : Color.secondary)
+                    .lineLimit(2)
+                if isProblem {
+                    Button("Open Privacy Settings") {
+                        ScreenshotService.openPrivacySettings()
+                    }
+                    Button("Try Again") {
+                        shots.restart()
+                    }
+                } else {
+                    Button("Open Folder") {
+                        shots.openFolder()
+                    }
+                }
+            }
+        }
+    }
+
+    private var isProblem: Bool {
+        switch shots.status {
+        case .noAccess, .missingFolder: return true
+        default: return false
+        }
     }
 }
 

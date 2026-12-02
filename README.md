@@ -1,10 +1,12 @@
 # Elevate
 
-A custom interface layer for macOS. First up: a dynamic notch that turns the MacBook camera housing into a live, interactive island (music with live lyrics, charging, your OrderTrack orders, your tennis bot, and much more on the way; see [ROADMAP.md](ROADMAP.md)).
+A custom interface layer for macOS. First up: a dynamic notch that turns the MacBook camera housing into a live, interactive island (music with live lyrics, charging, screenshots, your OrderTrack orders, your tennis bot, and much more on the way; see [ROADMAP.md](ROADMAP.md)).
 
 ## Install or update
 
-Paste this into Terminal. It quits Elevate if it's running, downloads the newest build, replaces the app in Applications and opens it.
+Paste this into Terminal. It quits Elevate if it's running, downloads the newest build, replaces the app in Applications, signs it and opens it.
+
+The first time, the installer makes a signing certificate on your Mac ("Elevate Local Signing" in your login keychain) and signs every update with it, so macOS remembers the permissions you give Elevate instead of asking again after each update. macOS may ask once to let codesign use that key: enter your Mac password and choose Always Allow.
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/claude/compassionate-hopper-knznkm/scripts/install-mac.sh)
@@ -22,6 +24,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Alerts: charging and low battery pop-ups
 - OrderTrack: status, Orders tab on or off, new order pop-ups, daily reminders, hide money amounts
 - Tennis bot: status, GitHub token, Tennis tab on or off, new picks and bot failure pop-ups
+- Screenshots: status, pop-ups on or off, Screenshots tab on or off
 
 ## What works now
 
@@ -34,6 +37,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Charging, unplugged, fully charged and low battery pop-ups.
 - Only one notch app at a time: the installer quits boring.notch, Atoll, NotchNook, Alcove, DynamicNotch, NotchDrop, MewNotch, NotchFree, Dynamic Lake, MediaMate and Notchmeister, and Elevate quits them whenever they start (switch off in Customise).
 - Clock and date in the open notch, battery level in its header.
+- Screenshots: take one and it pops into the notch. Drag it straight into Messages, Discord, Mail or Finder, or click it to copy. The Screenshots tab keeps the last few (right-click for Open, Show in Finder, Move to Trash). Elevate watches the folder macOS saves screenshots to, so macOS asks once to let it see that folder (the Desktop by default). Tip: switch off Show Floating Thumbnail in ⇧⌘5 → Options and they pop up straight away instead of after a few seconds.
 - OrderTrack and TennisTVBot (see below).
 - Macs without a notch (or external displays) get a black pill that appears only when needed.
 
@@ -103,6 +107,7 @@ The token is kept in your login Keychain. If you're signed in to the GitHub CLI 
 | `Services/LyricsData.swift` | Reads LRC lyrics and LRCLIB's replies |
 | `Services/BatteryService.swift` | Battery level and charging events |
 | `Services/NotchAppGuard.swift` | Quits other notch apps |
+| `Services/ScreenshotService.swift` | Watches the screenshot folder, thumbnails, copy and drag |
 | `Services/OrderTrackData.swift` | Reads OrderTrack's data and works out what its Home page shows |
 | `Services/OrderTrackService.swift` | Watches OrderTrack's data, new order and reminder pop-ups |
 | `Services/TennisBotData.swift` | Reads TennisTVBot's runs, picks, scout and accuracy from GitHub's replies |

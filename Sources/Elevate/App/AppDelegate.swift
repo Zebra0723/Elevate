@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var orders: OrderTrackService?
     private var tennis: TennisBotService?
     private var lyrics: LyricsService?
+    private var screenshots: ScreenshotService?
     private var viewModel: NotchViewModel?
 
     static let updateCommand =
@@ -20,7 +21,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let orders = OrderTrackService()
         let tennis = TennisBotService()
         let lyrics = LyricsService(nowPlaying: nowPlaying)
-        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis, lyrics: lyrics)
+        let screenshots = ScreenshotService()
+        let viewModel = NotchViewModel(
+            nowPlaying: nowPlaying,
+            battery: battery,
+            orders: orders,
+            tennis: tennis,
+            lyrics: lyrics,
+            screenshots: screenshots
+        )
         let controller = NotchController(viewModel: viewModel)
 
         self.nowPlaying = nowPlaying
@@ -28,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self.orders = orders
         self.tennis = tennis
         self.lyrics = lyrics
+        self.screenshots = screenshots
         self.viewModel = viewModel
         self.controller = controller
 
@@ -38,8 +48,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         orders.start()
         tennis.start()
         lyrics.start()
+        screenshots.start()
         SettingsWindowController.shared.orders = orders
         SettingsWindowController.shared.tennis = tennis
+        SettingsWindowController.shared.screenshots = screenshots
         setUpStatusItem()
     }
 
@@ -82,6 +94,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if AppSettings.shared.tennisEnabled, let tennis {
             menu.addItem(action("Tennis: \(tennis.statusText)", #selector(openTennis)))
         }
+        if AppSettings.shared.screenshotsEnabled, let screenshots {
+            menu.addItem(action("Screenshots: \(screenshots.statusText)", #selector(openScreenshots)))
+        }
         menu.addItem(action("Copy Update Command", #selector(copyUpdateCommand)))
         menu.addItem(.separator())
         menu.addItem(action("Quit Elevate", #selector(quit), key: "q"))
@@ -109,6 +124,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openTennis() {
         viewModel?.open(to: .tennis)
+    }
+
+    @objc private func openScreenshots() {
+        if case .noAccess = screenshots?.status {
+            ScreenshotService.openPrivacySettings()
+        } else {
+            viewModel?.open(to: .screenshots)
+        }
     }
 
     @objc private func openSettings() {

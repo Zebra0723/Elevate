@@ -76,6 +76,25 @@ jobs:
             echo "missing:"; "$APP" --lyrics-report "Nobody At All" "A Song That Does Not Exist 0x7f3a" "" 123
           } | tee snapshots/lyrics-report.txt
 
+      - name: Check local signing
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          KC="$RUNNER_TEMP/elevate-test.keychain-db"
+          security create-keychain -p test "$KC"
+          security set-keychain-settings "$KC"
+          security unlock-keychain -p test "$KC"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm -rf "$RUNNER_TEMP/Elevate.app" && ditto build/Elevate.app "$RUNNER_TEMP/Elevate.app"
+          mkdir -p snapshots
+          {
+            bash scripts/install-mac.sh --sign-only "$RUNNER_TEMP/Elevate.app" "$KC" test && echo "first sign: ok"
+            bash scripts/install-mac.sh --sign-only "$RUNNER_TEMP/Elevate.app" "$KC" test && echo "second sign (reusing the certificate): ok"
+            codesign -d -r- "$RUNNER_TEMP/Elevate.app" 2>&1 | grep designated
+            codesign --verify --deep --strict "$RUNNER_TEMP/Elevate.app" && echo "verify: ok"
+          } 2>&1 | tee snapshots/signing-report.txt
+          security delete-keychain "$KC" || true
+
       - name: Check the tennis report runs
         continue-on-error: true
         timeout-minutes: 1

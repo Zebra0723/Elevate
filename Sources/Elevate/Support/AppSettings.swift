@@ -83,6 +83,8 @@ final class AppSettings: ObservableObject {
         static let tennisEnabled = "tennisEnabled"
         static let tennisPicksPopups = "tennisPicksPopups"
         static let tennisFailurePopups = "tennisFailurePopups"
+        static let screenshotsEnabled = "screenshotsEnabled"
+        static let screenshotsTab = "screenshotsTab"
     }
 
     private var defaults: UserDefaults { .standard }
@@ -146,6 +148,13 @@ final class AppSettings: ObservableObject {
     /// When a bot that was working starts failing.
     @Published var tennisFailurePopups: Bool { didSet { defaults.set(tennisFailurePopups, forKey: Key.tennisFailurePopups) } }
 
+    // MARK: Screenshots
+
+    /// New screenshots pop up in the notch, ready to drag into a chat.
+    @Published var screenshotsEnabled: Bool { didSet { defaults.set(screenshotsEnabled, forKey: Key.screenshotsEnabled) } }
+    /// The Screenshots tab with the last few.
+    @Published var screenshotsTab: Bool { didSet { defaults.set(screenshotsTab, forKey: Key.screenshotsTab) } }
+
     static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
 
     private init() {
@@ -179,6 +188,8 @@ final class AppSettings: ObservableObject {
         tennisEnabled = d.object(forKey: Key.tennisEnabled) as? Bool ?? true
         tennisPicksPopups = d.object(forKey: Key.tennisPicksPopups) as? Bool ?? true
         tennisFailurePopups = d.object(forKey: Key.tennisFailurePopups) as? Bool ?? true
+        screenshotsEnabled = d.object(forKey: Key.screenshotsEnabled) as? Bool ?? true
+        screenshotsTab = d.object(forKey: Key.screenshotsTab) as? Bool ?? true
     }
 
     func resetToDefaults() {
@@ -211,6 +222,8 @@ final class AppSettings: ObservableObject {
         tennisEnabled = true
         tennisPicksPopups = true
         tennisFailurePopups = true
+        screenshotsEnabled = true
+        screenshotsTab = true
     }
 
     /// A price or total, or dots when money is hidden.

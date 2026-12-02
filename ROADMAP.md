@@ -12,7 +12,7 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [x] Menu bar icon, launch at login, one-line installer, CI builds and releases
 - [x] Quits other notch apps (installer and whenever they start)
 - [x] Album art glides between states, blur-in content, album-colour glow, pressable buttons
-- [ ] Stable code signature so macOS remembers permissions across updates (needed before any (P) feature)
+- [x] Stable code signature so macOS remembers permissions across updates (a certificate the installer makes on your Mac)
 - [x] Customise window with live preview (colour, visualiser, size, corners, glow, header text, clock, animation speed, behaviour, alerts)
 - [ ] Export and import settings
 - [x] Tabs in the open notch (Home and Orders)
@@ -49,6 +49,7 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [ ] Timer live activity with pause and stop
 
 ## Productivity
+- [x] Screenshot catcher: new screenshots pop into the notch to drag into any app or copy; Screenshots tab
 - [ ] File shelf: drop files on the notch, drag them out, AirDrop, Quick Look, convert
 - [ ] Clipboard history (tab and keyboard panel), skips password manager items
 - [ ] Timers with presets, naming, mirrored from the Clock app

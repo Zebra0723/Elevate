@@ -76,6 +76,11 @@ struct NotchTabBar: View {
                         .overlay(alignment: .topTrailing) { dot(tennis.hasProblem) }
                 }
             }
+            if viewModel.isTabEnabled(.screenshots) {
+                button(.screenshots, help: "Screenshots") {
+                    Image(systemName: "camera.viewfinder")
+                }
+            }
         }
         .padding(2)
         .background(Capsule().fill(Color.white.opacity(0.08)))
@@ -102,7 +107,7 @@ struct NotchTabBar: View {
             icon()
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Color.white.opacity(selected ? 1 : 0.5))
-                .frame(width: viewModel.tabs.count > 2 ? 26 : 30, height: 20)
+                .frame(width: viewModel.tabs.count > 3 ? 24 : (viewModel.tabs.count > 2 ? 26 : 30), height: 20)
                 .background {
                     if selected {
                         Capsule()
@@ -482,7 +487,8 @@ struct CardPopView: View {
 
     var body: some View {
         let iconSize = max(30, viewModel.bodySize.height - 22)
-        let side: CGFloat = 14 + iconSize + 12
+        let iconWidth = alert.isScreenshot ? iconSize * 1.5 : iconSize
+        let side: CGFloat = 14 + iconWidth + 12
 
         ZStack(alignment: .top) {
             HStack(alignment: .center, spacing: 0) {
@@ -510,7 +516,16 @@ struct CardPopView: View {
         }
     }
 
+    @ViewBuilder
     private func icon(size: CGFloat) -> some View {
+        if case .screenshot(let item) = alert {
+            ScreenshotThumb(item: item, shots: viewModel.screenshots, width: size * 1.5, height: size, corner: 12)
+        } else {
+            symbolIcon(size: size)
+        }
+    }
+
+    private func symbolIcon(size: CGFloat) -> some View {
         let (symbol, color) = iconStyle
         return ZStack {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -592,6 +607,8 @@ struct CardPopView: View {
             return "Picks in for \(picks.competition)"
         case .tennisFailure(let run):
             return "\(run.name) bot failed"
+        case .screenshot:
+            return "Screenshot saved"
         default:
             return ""
         }
@@ -609,6 +626,8 @@ struct CardPopView: View {
             return "\(top.winner) to beat \(TennisBotData.surname(top.loser)), \(top.confidence)% sure"
         case .tennisFailure(let run):
             return "Failed \(TennisBotData.ago(run.at)). Click to see the bots."
+        case .screenshot:
+            return "Drag it anywhere · click to copy"
         default:
             return ""
         }

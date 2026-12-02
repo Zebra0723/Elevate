@@ -92,9 +92,12 @@ struct ExpandedView: View {
                     .transition(.tabPage(leading: true))
                 case .orders:
                     OrdersPanel(viewModel: viewModel, orders: orders)
-                        .transition(.tabPage(leading: viewModel.tab == .tennis))
+                        .transition(.tabPage(leading: viewModel.tab == .tennis || viewModel.tab == .screenshots))
                 case .tennis:
                     TennisPanel(viewModel: viewModel, tennis: tennis)
+                        .transition(.tabPage(leading: viewModel.tab == .screenshots))
+                case .screenshots:
+                    ScreenshotsPanel(viewModel: viewModel, shots: viewModel.screenshots)
                         .transition(.tabPage(leading: false))
                 }
             }
@@ -128,6 +131,8 @@ struct ExpandedView: View {
             return "Orders"
         case .tennis:
             return "Tennis"
+        case .screenshots:
+            return "Screenshots"
         }
     }
 }

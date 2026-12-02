@@ -22,7 +22,17 @@ enum SnapshotRenderer {
         tennis.setPreview(sampleTennis)
         let lyrics = LyricsService(nowPlaying: nowPlaying)
         lyrics.setPreview(nil, at: 0)
-        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis, lyrics: lyrics)
+        let screenshots = ScreenshotService()
+        let sampleShots = SampleShots.items()
+        screenshots.setPreview(sampleShots)
+        let viewModel = NotchViewModel(
+            nowPlaying: nowPlaying,
+            battery: battery,
+            orders: orders,
+            tennis: tennis,
+            lyrics: lyrics,
+            screenshots: screenshots
+        )
         viewModel.notchSize = CGSize(width: 185, height: 32)
 
         let states: [(String, () -> Void)] = [
@@ -106,6 +116,16 @@ enum SnapshotRenderer {
                 lyrics.setPreview(SampleMusic.lyrics(), at: 40)
                 viewModel.applyPreview(music: true)
             }),
+            ("12-screenshot-pop", {
+                viewModel.applyPreview(alert: .screenshot(sampleShots[0]), music: true)
+            }),
+            ("12b-expanded-screenshots", {
+                viewModel.applyPreview(hovering: true, expanded: true, music: true, tab: .screenshots)
+            }),
+            ("12c-screenshots-no-access", {
+                screenshots.setPreview([], status: .noAccess("Desktop"))
+                viewModel.applyPreview(hovering: true, expanded: true, tab: .screenshots)
+            }),
         ]
 
         for (name, setUp) in states {
@@ -137,7 +157,7 @@ enum SnapshotRenderer {
 
     /// The Customise window, drawn through AppKit so its controls render.
     private static func renderSettingsWindow(to directory: URL) {
-        let size = NSSize(width: SettingsView.width, height: 2250)
+        let size = NSSize(width: SettingsView.width, height: 2700)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless],
@@ -148,7 +168,9 @@ enum SnapshotRenderer {
         // A not-yet-connected tennis bot, so the token rows show.
         let tennis = TennisBotService()
         tennis.setPreview(nil, status: .notConnected)
-        let host = NSHostingView(rootView: SettingsView(liveTennis: tennis).frame(width: size.width, height: size.height))
+        let shots = ScreenshotService()
+        shots.setPreview([])
+        let host = NSHostingView(rootView: SettingsView(liveTennis: tennis, liveShots: shots).frame(width: size.width, height: size.height))
         host.frame = NSRect(origin: .zero, size: size)
         window.contentView = host
         host.layoutSubtreeIfNeeded()
