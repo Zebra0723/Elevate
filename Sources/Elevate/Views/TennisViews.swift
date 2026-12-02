@@ -253,21 +253,25 @@ struct PicksCard: View {
 
             HStack(spacing: 6) {
                 if let picks = summary.picks, picks.picks.count > 3 {
-                    chip("+\(picks.picks.count - 3) more picks", symbol: "list.bullet") { open(picks.url) }
+                    chip("+\(picks.picks.count - 3) more", symbol: "list.bullet",
+                         help: "See all \(picks.picks.count) picks on GitHub") { open(picks.url) }
                 }
                 if let accuracy = summary.accuracy {
-                    chip("\(Int(accuracy.percent.rounded()))% right of \(accuracy.predicted)", symbol: "target") {
+                    let percent = Int(accuracy.percent.rounded())
+                    chip("\(percent)% right", symbol: "target",
+                         help: "Right on \(percent)% of \(accuracy.predicted) graded picks") {
                         open(TennisBotData.repoURL.appendingPathComponent("tree/\(TennisBotData.branch)/reports"))
                     }
                 }
                 if let scout = summary.scout {
-                    chip("\(scout.open) free games open", symbol: "binoculars.fill") { open(TennisBotData.scoutURL) }
+                    chip("\(scout.open) free games", symbol: "binoculars.fill",
+                         help: "Free games the scout found open") { open(TennisBotData.scoutURL) }
                 }
             }
         }
     }
 
-    private func chip(_ text: String, symbol: String, action: @escaping () -> Void) -> some View {
+    private func chip(_ text: String, symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: symbol)
@@ -282,6 +286,7 @@ struct PicksCard: View {
             .background(Capsule().fill(Color.white.opacity(0.08)))
         }
         .buttonStyle(PressableStyle())
+        .help(help)
     }
 }
 

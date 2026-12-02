@@ -608,7 +608,7 @@ struct CardPopView: View {
             guard let top = picks.picks.max(by: { $0.confidence < $1.confidence }) else { return "Submitted" }
             return "\(top.winner) to beat \(TennisBotData.surname(top.loser)), \(top.confidence)% sure"
         case .tennisFailure(let run):
-            return "\(run.workflow), \(TennisBotData.ago(run.at)). Click to see the bots."
+            return "Failed \(TennisBotData.ago(run.at)). Click to see the bots."
         default:
             return ""
         }

@@ -303,8 +303,15 @@ enum TennisBotData {
         }
     }
 
-    /// The surname, for tight spaces: "Jannik Sinner" → "Sinner".
+    /// The surname, for tight spaces: "Jannik Sinner" → "Sinner",
+    /// "Alex de Minaur" → "de Minaur".
     static func surname(_ name: String) -> String {
-        name.split(separator: " ").last.map(String.init) ?? name
+        let words = name.split(separator: " ").map(String.init)
+        guard var start = words.indices.last else { return name }
+        // Keep lowercase particles like "de", "van" or "del".
+        while start > 1, let first = words[start - 1].first, first.isLowercase {
+            start -= 1
+        }
+        return words[start...].joined(separator: " ")
     }
 }
