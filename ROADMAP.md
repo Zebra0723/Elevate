@@ -15,7 +15,8 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [ ] Stable code signature so macOS remembers permissions across updates (needed before any (P) feature)
 - [x] Customise window with live preview (colour, visualiser, size, corners, glow, header text, clock, animation speed, behaviour, alerts)
 - [ ] Export and import settings
-- [ ] Tabs in the open notch, with "open to" tab, tab rail option, two-finger swipe between tabs
+- [x] Tabs in the open notch (Home and Orders)
+- [ ] "Open to" tab, tab rail option, two-finger swipe between tabs
 - [ ] Onboarding that explains each permission before asking
 - [x] Animation speed
 - [ ] Reduce Motion support, island margin on external displays, choose display
@@ -66,4 +67,11 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [ ] Player with big artwork, widgets (weather, battery, calendar), unlock animation
 
 ## Custom (yours)
-- [ ] _Add your ideas here_
+- [x] OrderTrack Orders tab: open, due this week, to collect, this month, 7-day strip, needs attention
+- [x] New order pop-ups, with the shell colour, price and Comet badge
+- [x] Daily reminders for overdue orders, late payments and orders due today
+- [x] Warning when Comet is on but OrderTrack is closed
+- [x] Hide money amounts
+- [ ] Mark an item arrived or change an order's status from the notch (needs OrderTrack to accept changes from Elevate)
+- [ ] Open a specific order in OrderTrack (needs a link scheme in OrderTrack)
+- [ ] _More of your ideas here_

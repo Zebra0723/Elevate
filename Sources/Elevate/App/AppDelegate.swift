@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var controller: NotchController?
     private var nowPlaying: NowPlayingService?
     private var battery: BatteryService?
+    private var orders: OrderTrackService?
     private var viewModel: NotchViewModel?
 
     static let updateCommand =
@@ -14,11 +15,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let nowPlaying = NowPlayingService()
         let battery = BatteryService()
-        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery)
+        let orders = OrderTrackService()
+        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders)
         let controller = NotchController(viewModel: viewModel)
 
         self.nowPlaying = nowPlaying
         self.battery = battery
+        self.orders = orders
         self.viewModel = viewModel
         self.controller = controller
 
@@ -26,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.start()
         nowPlaying.start()
         battery.start()
+        orders.start()
+        SettingsWindowController.shared.orders = orders
         setUpStatusItem()
     }
 
@@ -59,6 +64,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(action("Customise…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(disabled("Now Playing: \(nowPlaying?.statusText ?? "Off")"))
+        if AppSettings.shared.ordersEnabled, let orders {
+            menu.addItem(action("Orders: \(orders.statusText)", #selector(openOrders)))
+        }
         menu.addItem(action("Copy Update Command", #selector(copyUpdateCommand)))
         menu.addItem(.separator())
         menu.addItem(action("Quit Elevate", #selector(quit), key: "q"))
@@ -78,6 +86,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openNotch() {
         viewModel?.open()
+    }
+
+    @objc private func openOrders() {
+        viewModel?.open(to: .orders)
     }
 
     @objc private func openSettings() {

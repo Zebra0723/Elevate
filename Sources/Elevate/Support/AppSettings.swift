@@ -73,6 +73,10 @@ final class AppSettings: ObservableObject {
         static let quitOtherNotchApps = "quitOtherNotchApps"
         static let chargingAlerts = "chargingAlerts"
         static let lowBatteryAlerts = "lowBatteryAlerts"
+        static let ordersEnabled = "ordersEnabled"
+        static let newOrderPopups = "newOrderPopups"
+        static let orderReminders = "orderReminders"
+        static let hideMoney = "hideMoney"
     }
 
     private var defaults: UserDefaults { .standard }
@@ -112,6 +116,16 @@ final class AppSettings: ObservableObject {
     @Published var chargingAlerts: Bool { didSet { defaults.set(chargingAlerts, forKey: Key.chargingAlerts) } }
     @Published var lowBatteryAlerts: Bool { didSet { defaults.set(lowBatteryAlerts, forKey: Key.lowBatteryAlerts) } }
 
+    // MARK: OrderTrack
+
+    /// The Orders tab in the open notch.
+    @Published var ordersEnabled: Bool { didSet { defaults.set(ordersEnabled, forKey: Key.ordersEnabled) } }
+    @Published var newOrderPopups: Bool { didSet { defaults.set(newOrderPopups, forKey: Key.newOrderPopups) } }
+    /// Once a day for each overdue or due-today order or payment.
+    @Published var orderReminders: Bool { didSet { defaults.set(orderReminders, forKey: Key.orderReminders) } }
+    /// Shows dots instead of prices and totals, for screen sharing.
+    @Published var hideMoney: Bool { didSet { defaults.set(hideMoney, forKey: Key.hideMoney) } }
+
     static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
 
     private init() {
@@ -135,6 +149,10 @@ final class AppSettings: ObservableObject {
         quitOtherNotchApps = d.object(forKey: Key.quitOtherNotchApps) as? Bool ?? true
         chargingAlerts = d.object(forKey: Key.chargingAlerts) as? Bool ?? true
         lowBatteryAlerts = d.object(forKey: Key.lowBatteryAlerts) as? Bool ?? true
+        ordersEnabled = d.object(forKey: Key.ordersEnabled) as? Bool ?? true
+        newOrderPopups = d.object(forKey: Key.newOrderPopups) as? Bool ?? true
+        orderReminders = d.object(forKey: Key.orderReminders) as? Bool ?? true
+        hideMoney = d.object(forKey: Key.hideMoney) as? Bool ?? false
     }
 
     func resetToDefaults() {
@@ -157,6 +175,16 @@ final class AppSettings: ObservableObject {
         quitOtherNotchApps = true
         chargingAlerts = true
         lowBatteryAlerts = true
+        ordersEnabled = true
+        newOrderPopups = true
+        orderReminders = true
+        hideMoney = false
+    }
+
+    /// A price or total, or dots when money is hidden.
+    func money(_ value: Double, short: Bool = false) -> String {
+        if hideMoney { return "£••" }
+        return short ? OrderTrackData.shortMoney(value) : OrderTrackData.money(value)
     }
 
     /// The colour used for bars, progress and glow.

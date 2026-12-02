@@ -14,7 +14,10 @@ enum SnapshotRenderer {
         let nowPlaying = NowPlayingService()
         let battery = BatteryService()
         battery.setPreview(percent: 82, charging: true)
-        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery)
+        let orders = OrderTrackService()
+        let sampleOrders = SampleOrders.summary()
+        orders.setPreview(sampleOrders)
+        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders)
         viewModel.notchSize = CGSize(width: 185, height: 32)
 
         let states: [(String, () -> Void)] = [
@@ -47,6 +50,29 @@ enum SnapshotRenderer {
                 nowPlaying.setPreview(track: nil, artwork: nil)
                 viewModel.applyPreview(hovering: true, expanded: true)
             }),
+            ("8-expanded-orders", {
+                nowPlaying.setPreview(track: track, artwork: artwork)
+                viewModel.applyPreview(hovering: true, expanded: true, music: true, tab: .orders)
+            }),
+            ("8b-new-order", {
+                if let order = sampleOrders.recent.first {
+                    viewModel.applyPreview(alert: .newOrder(order, count: 1), music: true)
+                }
+            }),
+            ("8c-order-reminder", {
+                let due = sampleOrders.attention.filter(\.remind)
+                if let first = due.first {
+                    viewModel.applyPreview(alert: .orderReminder(first, more: due.count - 1), music: true)
+                }
+            }),
+            ("8d-orders-comet-closed", {
+                orders.setPreview(sampleOrders, appRunning: false)
+                viewModel.applyPreview(hovering: true, expanded: true, tab: .orders)
+            }),
+            ("8e-orders-missing", {
+                orders.setPreview(nil, status: .notFound)
+                viewModel.applyPreview(hovering: true, expanded: true, tab: .orders)
+            }),
         ]
 
         for (name, setUp) in states {
@@ -78,7 +104,7 @@ enum SnapshotRenderer {
 
     /// The Customise window, drawn through AppKit so its controls render.
     private static func renderSettingsWindow(to directory: URL) {
-        let size = NSSize(width: 540, height: 1500)
+        let size = NSSize(width: 540, height: 1900)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless],

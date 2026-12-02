@@ -20,6 +20,7 @@ struct NotchRootView: View {
                     viewModel: viewModel,
                     nowPlaying: viewModel.nowPlaying,
                     battery: viewModel.battery,
+                    orders: viewModel.orders,
                     namespace: namespace
                 )
                 .padding(.horizontal, top)
@@ -46,6 +47,7 @@ struct NotchContent: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var nowPlaying: NowPlayingService
     @ObservedObject var battery: BatteryService
+    @ObservedObject var orders: OrderTrackService
     let namespace: Namespace.ID
 
     var body: some View {
@@ -66,13 +68,22 @@ struct NotchContent: View {
                         namespace: namespace
                     )
                     .transition(.notchContent)
+                } else if let alert = viewModel.alert, alert.isOrder {
+                    OrderPopView(viewModel: viewModel, alert: alert)
+                        .transition(.notchContent)
                 } else if let alert = viewModel.alert {
                     AlertView(alert: alert, gap: viewModel.notchSize.width)
                         .transition(.notchContent)
                 }
             case .expanded:
-                ExpandedView(viewModel: viewModel, nowPlaying: nowPlaying, battery: battery, namespace: namespace)
-                    .transition(.notchContent)
+                ExpandedView(
+                    viewModel: viewModel,
+                    nowPlaying: nowPlaying,
+                    battery: battery,
+                    orders: orders,
+                    namespace: namespace
+                )
+                .transition(.notchContent)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

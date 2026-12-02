@@ -12,6 +12,30 @@ MainActor.assumeIsolated {
         exit(0)
     }
 
+    // `Elevate --orders-sample <file>` writes made-up OrderTrack data, and
+    // `Elevate --orders-report [file]` prints what Elevate reads from a data
+    // file (OrderTrack's own when no file is given). `--now <ISO date>` pins
+    // the date so CI can compare the numbers with OrderTrack's own maths.
+    let now = args.firstIndex(of: "--now")
+        .flatMap { $0 + 1 < args.count ? ISO8601DateFormatter().date(from: args[$0 + 1]) : nil } ?? Date()
+    if let flag = args.firstIndex(of: "--orders-sample") {
+        let path = flag + 1 < args.count ? args[flag + 1] : "ordertrack-sample.json"
+        do {
+            try SampleOrders.jsonData(now: now).write(to: URL(fileURLWithPath: path))
+            print("wrote \(path)")
+        } catch {
+            print("couldn't write \(path): \(error.localizedDescription)")
+            exit(1)
+        }
+        exit(0)
+    }
+    if let flag = args.firstIndex(of: "--orders-report") {
+        let next = flag + 1 < args.count ? args[flag + 1] : nil
+        let file = next.flatMap { $0.hasPrefix("--") ? nil : URL(fileURLWithPath: $0) }
+        print(OrdersReport.text(file: file, now: now))
+        exit(0)
+    }
+
     let delegate = AppDelegate()
     app.delegate = delegate
     app.setActivationPolicy(.accessory)

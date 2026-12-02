@@ -1,18 +1,30 @@
 import SwiftUI
 
-/// The open notch: a header row level with the camera, then the player and clock.
+/// The open notch: a header row level with the camera, then a page: music
+/// and clock (Home) or OrderTrack (Orders).
 struct ExpandedView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var nowPlaying: NowPlayingService
     @ObservedObject var battery: BatteryService
+    @ObservedObject var orders: OrderTrackService
     let namespace: Namespace.ID
     @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
+        let tab = viewModel.activeTab
+
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                HStack(spacing: 6) {
-                    if nowPlaying.isSpotifyRunning, let icon = nowPlaying.spotifyIcon {
+                HStack(spacing: 8) {
+                    if settings.ordersEnabled {
+                        NotchTabBar(viewModel: viewModel, nowPlaying: nowPlaying, orders: orders, namespace: namespace)
+                        Text(tabTitle(tab))
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .id(tabTitle(tab))
+                            .transition(.opacity)
+                    } else if nowPlaying.isSpotifyRunning, let icon = nowPlaying.spotifyIcon {
                         Image(nsImage: icon)
                             .resizable()
                             .frame(width: 16, height: 16)
@@ -57,21 +69,30 @@ struct ExpandedView: View {
             .padding(.horizontal, 18)
             .frame(height: viewModel.notchSize.height)
 
-            HStack(alignment: .center, spacing: 18) {
-                NowPlayingPanel(nowPlaying: nowPlaying, namespace: namespace)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if settings.showClock {
-                    ClockPanel(use24Hour: settings.use24HourClock)
-                        .frame(width: 128 * settings.size.factor)
+            ZStack {
+                switch tab {
+                case .home:
+                    HStack(alignment: .center, spacing: 18) {
+                        NowPlayingPanel(nowPlaying: nowPlaying, namespace: namespace)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if settings.showClock {
+                            ClockPanel(use24Hour: settings.use24HourClock)
+                                .frame(width: 128 * settings.size.factor)
+                        }
+                    }
+                    .padding(.horizontal, 22)
+                    .padding(.bottom, 16)
+                    .transition(.tabPage(leading: true))
+                case .orders:
+                    OrdersPanel(viewModel: viewModel, orders: orders)
+                        .transition(.tabPage(leading: false))
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.bottom, 16)
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(alignment: .bottomLeading) {
             // A soft glow in the album's colour behind the artwork.
-            if nowPlaying.track != nil && settings.albumGlow {
+            if tab == .home && nowPlaying.track != nil && settings.albumGlow {
                 RadialGradient(
                     colors: [settings.accent(album: nowPlaying.artworkColor).opacity(0.3), Color.clear],
                     center: UnitPoint(x: 0.16, y: 0.62),
@@ -83,6 +104,29 @@ struct ExpandedView: View {
             }
         }
         .animation(.easeInOut(duration: 0.6), value: nowPlaying.artworkColor)
+        .animation(.easeInOut(duration: 0.3), value: tab)
+    }
+
+    private func tabTitle(_ tab: NotchTab) -> String {
+        switch tab {
+        case .home:
+            if nowPlaying.isSpotifyRunning {
+                return nowPlaying.track?.isPlaying == true ? "Now Playing" : "Spotify"
+            }
+            return settings.headerLabel.isEmpty ? "Home" : settings.headerLabel
+        case .orders:
+            return "Orders"
+        }
+    }
+}
+
+extension AnyTransition {
+    /// Pages slide a little towards their tab and fade, so switching feels sideways.
+    static func tabPage(leading: Bool) -> AnyTransition {
+        .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: leading ? -24 : 24)),
+            removal: .opacity.combined(with: .offset(x: leading ? -24 : 24))
+        )
     }
 }
 

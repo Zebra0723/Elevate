@@ -53,10 +53,21 @@ jobs:
         timeout-minutes: 2
         run: build/Elevate.app/Contents/MacOS/Elevate --snapshot "$PWD/snapshots"
 
+      - name: Check the OrderTrack summary
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          TZ: UTC
+        run: |
+          APP=build/Elevate.app/Contents/MacOS/Elevate
+          mkdir -p snapshots
+          "$APP" --orders-sample snapshots/ordertrack-sample.json --now 2026-12-02T10:00:00Z
+          "$APP" --orders-report snapshots/ordertrack-sample.json --now 2026-12-02T10:00:00Z | tee snapshots/orders-report.txt
+
       - name: Zip snapshots
         if: always()
         continue-on-error: true
-        run: (cd snapshots && zip -q ../build/notch-snapshots.zip *.png)
+        run: (cd snapshots && zip -q ../build/notch-snapshots.zip *)
 
       - uses: actions/upload-artifact@v4
         with:

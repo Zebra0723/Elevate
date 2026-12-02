@@ -7,6 +7,8 @@ import SwiftUI
 final class SettingsWindowController {
     static let shared = SettingsWindowController()
 
+    /// The app's live OrderTrack reader, for the status line.
+    var orders: OrderTrackService?
     private var window: NSWindow?
 
     func show() {
@@ -26,7 +28,7 @@ final class SettingsWindowController {
         window.title = "Customise Elevate"
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: SettingsView())
+        window.contentView = NSHostingView(rootView: SettingsView(liveOrders: orders))
         window.center()
         return window
     }
@@ -37,6 +39,8 @@ enum PreviewState: String, CaseIterable, Identifiable {
     case music
     case song
     case charging
+    case orders
+    case newOrder
 
     var id: String { rawValue }
 
@@ -46,6 +50,8 @@ enum PreviewState: String, CaseIterable, Identifiable {
         case .music: return "Music"
         case .song: return "New song"
         case .charging: return "Charging"
+        case .orders: return "Orders"
+        case .newOrder: return "New order"
         }
     }
 }
@@ -56,15 +62,19 @@ enum PreviewState: String, CaseIterable, Identifiable {
 final class NotchPreviewModel: ObservableObject {
     let nowPlaying: NowPlayingService
     let battery: BatteryService
+    let orders: OrderTrackService
     let viewModel: NotchViewModel
+    let sampleOrders = SampleOrders.summary()
 
     init() {
         nowPlaying = NowPlayingService()
         battery = BatteryService()
-        viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery)
+        orders = OrderTrackService()
+        viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders)
         viewModel.notchSize = CGSize(width: 185, height: 32)
         battery.setPreview(percent: 82, charging: true)
         nowPlaying.setPreview(track: SampleMusic.track(), artwork: SampleMusic.artwork())
+        orders.setPreview(sampleOrders)
         show(.open)
     }
 
@@ -79,6 +89,12 @@ final class NotchPreviewModel: ObservableObject {
             viewModel.applyPreview(alert: .nowPlaying(title: track.title, artist: track.artist), music: true)
         case .charging:
             viewModel.applyPreview(alert: .pluggedIn(percent: 82), music: true)
+        case .orders:
+            viewModel.applyPreview(hovering: true, expanded: true, music: true, tab: .orders)
+        case .newOrder:
+            if let order = sampleOrders.recent.first {
+                viewModel.applyPreview(alert: .newOrder(order, count: 1), music: true)
+            }
         }
     }
 }
@@ -110,6 +126,7 @@ struct NotchPreview: View {
 }
 
 struct SettingsView: View {
+    var liveOrders: OrderTrackService?
     @ObservedObject var settings = AppSettings.shared
     @StateObject var preview = NotchPreviewModel()
     @State var previewState: PreviewState = .open
@@ -208,6 +225,23 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    if let liveOrders {
+                        OrderTrackStatusRow(orders: liveOrders)
+                    }
+                    Toggle("Orders tab in the notch", isOn: $settings.ordersEnabled)
+                    Group {
+                        Toggle("Pop up for new orders", isOn: $settings.newOrderPopups)
+                        Toggle("Remind me about overdue and due-today orders", isOn: $settings.orderReminders)
+                        Toggle("Hide money amounts", isOn: $settings.hideMoney)
+                    }
+                    .disabled(!settings.ordersEnabled)
+                } header: {
+                    Text("OrderTrack")
+                } footer: {
+                    Text("Elevate reads your orders from OrderTrack on this Mac and never changes them. Reminders pop up once a day for each late order or payment, while you're using the Mac.")
+                }
+
+                Section {
                     HStack {
                         Text("Elevate \(Self.version)")
                             .foregroundStyle(.secondary)
@@ -244,5 +278,25 @@ struct SettingsView: View {
             // Leave the switch showing the real state below.
         }
         launchAtLogin = service.status == .enabled
+    }
+}
+
+/// "12 orders, 4 open" with a button to open OrderTrack.
+struct OrderTrackStatusRow: View {
+    @ObservedObject var orders: OrderTrackService
+
+    var body: some View {
+        LabeledContent("Status") {
+            HStack(spacing: 10) {
+                Text(orders.statusText)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                if orders.isAppInstalled {
+                    Button("Open OrderTrack") {
+                        OrderTrackService.openApp()
+                    }
+                }
+            }
+        }
     }
 }

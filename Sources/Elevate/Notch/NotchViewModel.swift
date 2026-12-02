@@ -22,17 +22,38 @@ enum NotchAlert: Equatable {
     case lowBattery(percent: Int)
     /// A new song started: shows its title under the camera for a moment.
     case nowPlaying(title: String, artist: String)
+    /// OrderTrack saved a new order (count > 1 when several came in at once).
+    case newOrder(OrderInfo, count: Int)
+    /// Something is overdue or due today; `more` is how many others are.
+    case orderReminder(OrderAttention, more: Int)
 
     var isNowPlaying: Bool {
         if case .nowPlaying = self { return true }
         return false
     }
+
+    var isOrder: Bool {
+        switch self {
+        case .newOrder, .orderReminder: return true
+        default: return false
+        }
+    }
+
+    /// Drops below the camera with a line of text, rather than staying level with it.
+    var isTall: Bool { isNowPlaying || isOrder }
+}
+
+/// The pages of the open notch.
+enum NotchTab: String, CaseIterable {
+    case home
+    case orders
 }
 
 @MainActor
 final class NotchViewModel: ObservableObject {
     let nowPlaying: NowPlayingService
     let battery: BatteryService
+    let orders: OrderTrackService
 
     /// Size of the hardware notch, or of the stand-in on screens without one.
     @Published var notchSize = CGSize(width: 185, height: 32)
@@ -42,6 +63,8 @@ final class NotchViewModel: ObservableObject {
     @Published private(set) var isExpanded = false
     @Published private(set) var alert: NotchAlert?
     @Published private(set) var musicActive = false
+    /// The page picked in the open notch; see `activeTab`.
+    @Published var tab: NotchTab = .home
 
     private var settings: AppSettings { .shared }
 
@@ -49,14 +72,21 @@ final class NotchViewModel: ObservableObject {
     private var alertTask: Task<Void, Never>?
     private var musicIdleTask: Task<Void, Never>?
 
-    init(nowPlaying: NowPlayingService, battery: BatteryService) {
+    init(nowPlaying: NowPlayingService, battery: BatteryService, orders: OrderTrackService) {
         self.nowPlaying = nowPlaying
         self.battery = battery
+        self.orders = orders
         nowPlaying.onTrackChange = { [weak self] old, new in
             self?.trackChanged(old: old, new: new)
         }
         battery.onEvent = { [weak self] event in
             self?.batteryEvent(event)
+        }
+        orders.onNewOrders = { [weak self] fresh in
+            self?.newOrders(fresh)
+        }
+        orders.onReminders = { [weak self] items in
+            self?.remind(items) ?? false
         }
     }
 
@@ -68,6 +98,11 @@ final class NotchViewModel: ObservableObject {
         if musicActive && settings.showCompactMusic { return .compact }
         if isHovering { return .peek }
         return .idle
+    }
+
+    /// The page shown when open: always Home while the Orders tab is turned off.
+    var activeTab: NotchTab {
+        settings.ordersEnabled ? tab : .home
     }
 
     /// On screens without a notch there is nothing to cover when idle.
@@ -91,6 +126,9 @@ final class NotchViewModel: ObservableObject {
                 ? CGSize(width: width + 14, height: notch.height + 4)
                 : CGSize(width: width, height: notch.height)
         case .alert:
+            if alert?.isOrder == true {
+                return CGSize(width: max(notch.width + 2 * 112, 410), height: notch.height + 42)
+            }
             if alert?.isNowPlaying == true {
                 return CGSize(width: max(notch.width + 2 * 84, 350), height: notch.height + 42)
             }
@@ -116,7 +154,7 @@ final class NotchViewModel: ObservableObject {
         switch mode {
         case .idle: return 10
         case .peek, .compact: return 13
-        case .alert: return alert?.isNowPlaying == true ? 22 : 13
+        case .alert: return alert?.isTall == true ? 22 : 13
         case .expanded: return CGFloat(settings.roundness)
         }
     }
@@ -164,12 +202,24 @@ final class NotchViewModel: ObservableObject {
     }
 
     func handleTap() {
-        if !isExpanded { open() }
+        guard !isExpanded else { return }
+        // Tapping an order pop-up opens straight to the orders.
+        if alert?.isOrder == true, settings.ordersEnabled {
+            tab = .orders
+        }
+        open()
+    }
+
+    func open(to tab: NotchTab) {
+        self.tab = tab
+        open()
     }
 
     func open() {
         guard !isExpanded else { return }
         hoverTask?.cancel()
+        alertTask?.cancel()
+        alert = nil
         isExpanded = true
         Haptics.tap()
     }
@@ -211,6 +261,20 @@ final class NotchViewModel: ObservableObject {
         }
     }
 
+    private func newOrders(_ fresh: [OrderInfo]) {
+        guard settings.ordersEnabled, settings.newOrderPopups, let latest = fresh.first else { return }
+        show(.newOrder(latest, count: fresh.count), for: 5)
+        Haptics.tap()
+    }
+
+    /// Returns false to be asked again later, while something else is showing.
+    private func remind(_ items: [OrderAttention]) -> Bool {
+        guard settings.ordersEnabled, settings.orderReminders else { return true }
+        guard !isExpanded, alert == nil, let first = items.first else { return false }
+        show(.orderReminder(first, more: items.count - 1), for: 5)
+        return true
+    }
+
     private func batteryEvent(_ event: BatteryEvent) {
         switch event {
         case .pluggedIn(let percent):
@@ -227,10 +291,17 @@ final class NotchViewModel: ObservableObject {
     // MARK: - Previews
 
     /// Puts the notch into a given state for snapshot rendering.
-    func applyPreview(hovering: Bool = false, expanded: Bool = false, alert: NotchAlert? = nil, music: Bool = false) {
+    func applyPreview(
+        hovering: Bool = false,
+        expanded: Bool = false,
+        alert: NotchAlert? = nil,
+        music: Bool = false,
+        tab: NotchTab = .home
+    ) {
         isHovering = hovering
         isExpanded = expanded
         self.alert = alert
         musicActive = music
+        self.tab = tab
     }
 }

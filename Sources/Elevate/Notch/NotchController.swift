@@ -26,8 +26,12 @@ final class NotchController {
         layout()
 
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseDown, .leftMouseUp]
-        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.trackMouse() }
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            let clicked = event.type == .leftMouseDown
+            MainActor.assumeIsolated {
+                self?.trackMouse()
+                if clicked { self?.clickedElsewhere() }
+            }
         }) {
             monitors.append(monitor)
         }
@@ -121,6 +125,14 @@ final class NotchController {
             panel.ignoresMouseEvents = !inside
         }
         viewModel.setHovering(inside)
+    }
+
+    /// A click in another app closes the open notch (it may have been opened
+    /// from the menu bar, without the pointer ever being on it).
+    private func clickedElsewhere() {
+        guard viewModel.mode == .expanded, let screen,
+              !hitRect(on: screen).contains(NSEvent.mouseLocation) else { return }
+        viewModel.close()
     }
 
     /// The visible notch in screen coordinates, with a little slack around it.
