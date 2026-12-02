@@ -85,6 +85,7 @@ final class AppSettings: ObservableObject {
         static let tennisFailurePopups = "tennisFailurePopups"
         static let screenshotsEnabled = "screenshotsEnabled"
         static let screenshotsTab = "screenshotsTab"
+        static let commandShortcut = "commandShortcut"
     }
 
     private var defaults: UserDefaults { .standard }
@@ -155,6 +156,11 @@ final class AppSettings: ObservableObject {
     /// The Screenshots tab with the last few.
     @Published var screenshotsTab: Bool { didSet { defaults.set(screenshotsTab, forKey: Key.screenshotsTab) } }
 
+    // MARK: Elevate Command
+
+    /// The keys that open Elevate Command, from anywhere.
+    @Published var commandShortcut: CommandShortcut { didSet { defaults.set(commandShortcut.rawValue, forKey: Key.commandShortcut) } }
+
     static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
 
     private init() {
@@ -190,6 +196,7 @@ final class AppSettings: ObservableObject {
         tennisFailurePopups = d.object(forKey: Key.tennisFailurePopups) as? Bool ?? true
         screenshotsEnabled = d.object(forKey: Key.screenshotsEnabled) as? Bool ?? true
         screenshotsTab = d.object(forKey: Key.screenshotsTab) as? Bool ?? true
+        commandShortcut = CommandShortcut(rawValue: d.string(forKey: Key.commandShortcut) ?? "") ?? .fnSpace
     }
 
     func resetToDefaults() {
@@ -224,6 +231,7 @@ final class AppSettings: ObservableObject {
         tennisFailurePopups = true
         screenshotsEnabled = true
         screenshotsTab = true
+        commandShortcut = .fnSpace
     }
 
     /// A price or total, or dots when money is hidden.

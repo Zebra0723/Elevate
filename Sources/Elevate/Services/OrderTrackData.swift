@@ -89,6 +89,8 @@ struct OrdersSummary: Equatable, Sendable {
     var week: [OrderDay] = []
     /// Newest first, at most 20.
     var recent: [OrderInfo] = []
+    /// Every order, newest first (for searching in Elevate Command).
+    var orders: [OrderInfo] = []
     var cometEnabled = false
 
     func name(of business: OrderBusiness) -> String {
@@ -305,7 +307,7 @@ enum OrderTrackData {
             }
         }
 
-        out.recent = orders
+        out.orders = orders
             .compactMap { o -> OrderInfo? in
                 guard let created = date(ms: o["createdAt"]) else { return nil }
                 let business: OrderBusiness = str(o["business"]) == "cs" ? .cs : .hack
@@ -325,8 +327,7 @@ enum OrderTrackData {
                 )
             }
             .sorted { $0.createdAt > $1.createdAt }
-            .prefix(20)
-            .map { $0 }
+        out.recent = Array(out.orders.prefix(20))
 
         return out
     }

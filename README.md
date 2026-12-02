@@ -12,7 +12,7 @@ The first time, the installer makes a signing certificate on your Mac ("Elevate 
 bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/claude/compassionate-hopper-knznkm/scripts/install-mac.sh)
 ```
 
-Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu has Open Notch, Customise… (⌘,), Now Playing status, Orders (opens the notch on the Orders tab), Tennis (opens it on the Tennis tab), Copy Update Command and Quit.
+Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu has Open Notch, Elevate Command, Customise… (⌘,), Now Playing and Lyrics status, Orders (opens the notch on the Orders tab), Tennis (opens it on the Tennis tab), Screenshots, Copy Update Command and Quit.
 
 ## Customise
 
@@ -25,6 +25,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - OrderTrack: status, Orders tab on or off, new order pop-ups, daily reminders, hide money amounts
 - Tennis bot: status, GitHub token, Tennis tab on or off, new picks and bot failure pop-ups
 - Screenshots: status, pop-ups on or off, Screenshots tab on or off
+- Elevate Command: shortcut (fn Space, ⌥ Space, ⌃ Space, ⌥⌘ Space or off), status, Try It
 
 ## What works now
 
@@ -39,7 +40,22 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Clock and date in the open notch, battery level in its header.
 - Screenshots: take one and it pops into the notch. Drag it straight into Messages, Discord, Mail or Finder, or click it to copy. The Screenshots tab keeps the last few (right-click for Open, Show in Finder, Move to Trash). Elevate watches the folder macOS saves screenshots to, so macOS asks once to let it see that folder (the Desktop by default). Tip: switch off Show Floating Thumbnail in ⇧⌘5 → Options and they pop up straight away instead of after a few seconds.
 - OrderTrack and TennisTVBot (see below).
+- Elevate Command (see below).
 - Macs without a notch (or external displays) get a black pill that appears only when needed.
+
+## Elevate Command
+
+Press **fn Space** anywhere and a search bar drops in, like Spotlight but yours:
+
+- Apps: type a few letters ("saf" for Safari, "vsc" for Visual Studio Code) and press Return.
+- Elevate's actions: Play / Pause, Next Song, Previous Song, Open the Notch, Orders, Run Tennis Bot, Tennis Bot, Screenshots, Copy Latest Screenshot, Sleep Display, Toggle Dark Mode, Customise Elevate.
+- Your orders: type an order number or a customer's name to find it.
+- Sums: "12*7+3", "2^10", "15% * 80", "(3 + 4) x 2". Return copies the answer.
+- Anything else: search Google or ask Claude.
+
+↑ ↓ move, Return runs, esc clears what you typed and then closes. Things you use most float to the top when it opens.
+
+fn can't be used by macOS's ordinary shortcut system, so for fn Space Elevate watches for those two keys, which needs Accessibility permission (macOS asks the first time; or System Settings → Privacy & Security → Accessibility → Elevate). It only reacts to fn Space and lets every other key straight through. Thanks to the local signing above, macOS remembers the permission across updates. If you'd rather not give it, pick ⌥ Space, ⌃ Space or ⌥⌘ Space in Customise, which need no permission. If the emoji picker opens as well, set System Settings → Keyboard → Press 🌐 key to → Do Nothing.
 
 ## OrderTrack in the notch
 
@@ -108,6 +124,10 @@ The token is kept in your login Keychain. If you're signed in to the GitHub CLI 
 | `Services/BatteryService.swift` | Battery level and charging events |
 | `Services/NotchAppGuard.swift` | Quits other notch apps |
 | `Services/ScreenshotService.swift` | Watches the screenshot folder, thumbnails, copy and drag |
+| `Command/CommandModel.swift` | Elevate Command's results: apps, actions, orders, sums, web |
+| `Command/CommandSearch.swift` | Fuzzy matching, the calculator and the list of apps |
+| `Command/CommandPanel.swift` | The floating search panel and its keys |
+| `Command/CommandHotKey.swift` | fn Space (and the other shortcuts), anywhere in macOS |
 | `Services/OrderTrackData.swift` | Reads OrderTrack's data and works out what its Home page shows |
 | `Services/OrderTrackService.swift` | Watches OrderTrack's data, new order and reminder pop-ups |
 | `Services/TennisBotData.swift` | Reads TennisTVBot's runs, picks, scout and accuracy from GitHub's replies |

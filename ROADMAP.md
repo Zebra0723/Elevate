@@ -50,6 +50,7 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 
 ## Productivity
 - [x] Screenshot catcher: new screenshots pop into the notch to drag into any app or copy; Screenshots tab
+- [x] Elevate Command (fn Space): apps, Elevate actions, orders, sums, web search and Ask Claude
 - [ ] File shelf: drop files on the notch, drag them out, AirDrop, Quick Look, convert
 - [ ] Clipboard history (tab and keyboard panel), skips password manager items
 - [ ] Timers with presets, naming, mirrored from the Clock app

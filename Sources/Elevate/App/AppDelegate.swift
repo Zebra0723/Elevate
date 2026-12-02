@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lyrics: LyricsService?
     private var screenshots: ScreenshotService?
     private var viewModel: NotchViewModel?
+    private var command: CommandController?
 
     static let updateCommand =
         "bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/claude/compassionate-hopper-knznkm/scripts/install-mac.sh)"
@@ -52,6 +53,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         SettingsWindowController.shared.orders = orders
         SettingsWindowController.shared.tennis = tennis
         SettingsWindowController.shared.screenshots = screenshots
+
+        let command = CommandController(model: CommandModel(notch: viewModel))
+        self.command = command
+        CommandHotKey.shared.onPress = { [weak command] in command?.toggle() }
+        CommandHotKey.shared.apply(AppSettings.shared.commandShortcut)
+        SettingsWindowController.shared.openCommand = { [weak command] in command?.show() }
+
         setUpStatusItem()
     }
 
@@ -82,6 +90,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(disabled("Elevate \(version)"))
         menu.addItem(.separator())
         menu.addItem(action("Open Notch", #selector(openNotch)))
+        let shortcut = AppSettings.shared.commandShortcut
+        menu.addItem(action(
+            shortcut == .off ? "Elevate Command" : "Elevate Command (\(shortcut.label))",
+            #selector(openCommand)
+        ))
+        if CommandHotKey.shared.state == .needsAccessibility {
+            menu.addItem(action("Allow \(shortcut.label) in Accessibility…", #selector(openAccessibility)))
+        }
         menu.addItem(action("Customise…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(disabled("Now Playing: \(nowPlaying?.statusText ?? "Off")"))
@@ -116,6 +132,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openNotch() {
         viewModel?.open()
+    }
+
+    @objc private func openCommand() {
+        command?.show()
+    }
+
+    @objc private func openAccessibility() {
+        CommandHotKey.openAccessibilitySettings()
     }
 
     @objc private func openOrders() {

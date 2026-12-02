@@ -74,10 +74,10 @@ struct ScreenshotsPanel: View {
             if shots.recent.isEmpty {
                 emptyState
             } else {
-                HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .top, spacing: 10) {
                     ForEach(shots.recent.prefix(4)) { item in
                         VStack(spacing: 5) {
-                            ScreenshotThumb(item: item, shots: shots, width: 112, height: 74)
+                            ScreenshotThumb(item: item, shots: shots, width: 106, height: 70)
                             Text(TennisBotData.ago(item.date))
                                 .font(.system(size: 10, weight: .medium).monospacedDigit())
                                 .foregroundStyle(Color.white.opacity(0.45))
@@ -95,7 +95,7 @@ struct ScreenshotsPanel: View {
                                 .font(.system(size: 10, weight: .semibold))
                         }
                         .foregroundStyle(Color.white.opacity(0.6))
-                        .frame(width: 44, height: 74)
+                        .frame(width: 44, height: 70)
                         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.07)))
                     }
                     .buttonStyle(PressableStyle())

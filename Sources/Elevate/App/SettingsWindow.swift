@@ -13,6 +13,8 @@ final class SettingsWindowController {
     var tennis: TennisBotService?
     /// The app's live screenshot watcher, for the status line.
     var screenshots: ScreenshotService?
+    /// Opens Elevate Command, for "Try It".
+    var openCommand: (@MainActor () -> Void)?
     private var window: NSWindow?
 
     func show() {
@@ -329,12 +331,32 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker("Shortcut", selection: Binding(
+                        get: { settings.commandShortcut },
+                        set: { shortcut in
+                            settings.commandShortcut = shortcut
+                            CommandHotKey.shared.apply(shortcut)
+                        }
+                    )) {
+                        ForEach(CommandShortcut.allCases) { shortcut in
+                            Text(shortcut.label).tag(shortcut)
+                        }
+                    }
+                    CommandStatusRow(hotKey: CommandHotKey.shared, tryIt: SettingsWindowController.shared.openCommand)
+                } header: {
+                    Text("Elevate Command")
+                } footer: {
+                    Text("Press the shortcut anywhere to open apps, run Elevate's actions, find an order by its number or customer, do sums like 12*7+3, or search the web and ask Claude. fn Space needs Accessibility permission so Elevate can spot those two keys; every other key goes straight through. ⌥ Space and the others need no permission. If the emoji picker opens too, set Keyboard → Press 🌐 key to → Do Nothing.")
+                }
+
+                Section {
                     HStack {
                         Text("Elevate \(Self.version)")
                             .foregroundStyle(.secondary)
                         Spacer()
                         Button("Reset to Defaults") {
                             settings.resetToDefaults()
+                            CommandHotKey.shared.apply(settings.commandShortcut)
                         }
                     }
                 }
@@ -365,6 +387,33 @@ struct SettingsView: View {
             // Leave the switch showing the real state below.
         }
         launchAtLogin = service.status == .enabled
+    }
+}
+
+/// "Ready", or the way to let fn Space work.
+struct CommandStatusRow: View {
+    @ObservedObject var hotKey: CommandHotKey
+    var tryIt: (@MainActor () -> Void)?
+
+    var body: some View {
+        LabeledContent("Status") {
+            HStack(spacing: 10) {
+                Text(hotKey.statusText)
+                    .foregroundStyle(isProblem ? Color.orange : Color.secondary)
+                    .lineLimit(2)
+                if hotKey.state == .needsAccessibility {
+                    Button("Open Accessibility Settings") {
+                        CommandHotKey.openAccessibilitySettings()
+                    }
+                } else if hotKey.state == .ready, let tryIt {
+                    Button("Try It") { tryIt() }
+                }
+            }
+        }
+    }
+
+    private var isProblem: Bool {
+        hotKey.state == .needsAccessibility || hotKey.state == .taken
     }
 }
 

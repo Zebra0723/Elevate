@@ -142,7 +142,65 @@ enum SnapshotRenderer {
             write(png, named: name, in: directory)
         }
 
+        nowPlaying.setPreview(track: track, artwork: artwork)
+        screenshots.setPreview(sampleShots)
+        renderCommand(notch: viewModel, to: directory)
         renderSettingsWindow(to: directory)
+    }
+
+    /// Elevate Command over a wallpaper, drawn through AppKit so the search
+    /// field renders. Also writes command-report.txt with what each search finds.
+    private static func renderCommand(notch: NotchViewModel, to directory: URL) {
+        let model = CommandModel(notch: notch)
+        model.loadAppsNow()
+
+        var report = "apps found: \(model.appCount)\n"
+        let searches = [
+            "", "saf", "term", "sys set", "clear", "maya", "hack", "tennis", "screenshot", "dark", "sleep",
+            "12*7+3", "2^10", "(3 + 4) x 2", "15% * 80", "1,250 / 4", "-5+2", "10/0", "2024", "zzqqxx",
+        ]
+        for text in searches {
+            model.setPreviewQuery(text)
+            report += "\n\"\(text)\":\n"
+            for item in model.results {
+                report += "  [\(item.kind.rawValue)] \(item.title) — \(item.subtitle)\n"
+            }
+        }
+        try? report.write(to: directory.appendingPathComponent("command-report.txt"), atomically: true, encoding: .utf8)
+        print("command report: \(directory.appendingPathComponent("command-report.txt").path)")
+
+        let size = NSSize(width: CommandLayout.width + 160, height: CommandLayout.height(rows: CommandModel.maxRows) + 140)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.appearance = NSAppearance(named: .darkAqua)
+        let host = NSHostingView(rootView: CommandSnapshotScene(model: model).frame(width: size.width, height: size.height))
+        host.frame = NSRect(origin: .zero, size: size)
+        window.contentView = host
+
+        let shots: [(String, String)] = [
+            ("13-command-empty", ""),
+            ("13b-command-apps", "saf"),
+            ("13c-command-orders", "clear"),
+            ("13d-command-calc", "12*7+3"),
+            ("13e-command-tennis", "tennis"),
+        ]
+        for (name, text) in shots {
+            model.setPreviewQuery(text)
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+                print("snapshot \(name): failed to render")
+                continue
+            }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            if let png = rep.representation(using: .png, properties: [:]) {
+                write(png, named: name, in: directory)
+            }
+        }
     }
 
     private static func write(_ png: Data, named name: String, in directory: URL) {
@@ -157,7 +215,7 @@ enum SnapshotRenderer {
 
     /// The Customise window, drawn through AppKit so its controls render.
     private static func renderSettingsWindow(to directory: URL) {
-        let size = NSSize(width: SettingsView.width, height: 2700)
+        let size = NSSize(width: SettingsView.width, height: 3000)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless],
@@ -182,6 +240,23 @@ enum SnapshotRenderer {
         host.cacheDisplay(in: host.bounds, to: rep)
         if let png = rep.representation(using: .png, properties: [:]) {
             write(png, named: "9-settings", in: directory)
+        }
+    }
+}
+
+private struct CommandSnapshotScene: View {
+    @ObservedObject var model: CommandModel
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            LinearGradient(
+                colors: [Color(red: 0.30, green: 0.36, blue: 0.58), Color(red: 0.80, green: 0.55, blue: 0.60)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            CommandView(model: model, glass: false)
+                .shadow(color: Color.black.opacity(0.35), radius: 24, y: 10)
+                .padding(.top, 50)
         }
     }
 }
