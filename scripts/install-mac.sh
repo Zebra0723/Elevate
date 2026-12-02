@@ -11,13 +11,15 @@ sleep 1
 pkill -x Elevate >/dev/null 2>&1 || true
 
 # Only one app should draw on the notch: quit boring.notch, Atoll and friends.
+# Matched by where the app lives, since their process names vary.
 # (Elevate also quits them whenever they start; turn that off in its menu.)
 echo "Quitting other notch apps..."
 for NAME in "boringNotch" "boring.notch" "TheBoringNotch" "Atoll" "DynamicIsland" "NotchNook" \
             "Alcove" "DynamicNotch" "NotchDrop" "MewNotch" "NotchFree" "Dynamic Lake" "DynamicLake" \
             "MediaMate" "Notchmeister"; do
-  if pgrep -xi "$NAME" >/dev/null 2>&1; then
-    pkill -xi "$NAME" >/dev/null 2>&1 || true
+  if pgrep -if "/$NAME.app/" >/dev/null 2>&1 || pgrep -xi "$NAME" >/dev/null 2>&1; then
+    pkill -9 -if "/$NAME.app/" >/dev/null 2>&1 || true
+    pkill -9 -xi "$NAME" >/dev/null 2>&1 || true
     echo "  quit $NAME"
   fi
 done
