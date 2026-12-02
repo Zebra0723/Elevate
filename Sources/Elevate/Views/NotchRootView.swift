@@ -5,7 +5,7 @@ import SwiftUI
 struct NotchRootView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var settings = AppSettings.shared
-    @Namespace private var namespace
+    @Namespace var namespace
 
     var body: some View {
         let size = viewModel.bodySize

@@ -111,9 +111,9 @@ struct NotchPreview: View {
 
 struct SettingsView: View {
     @ObservedObject var settings = AppSettings.shared
-    @StateObject private var preview = NotchPreviewModel()
-    @State private var previewState: PreviewState = .open
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @StateObject var preview = NotchPreviewModel()
+    @State var previewState: PreviewState = .open
+    @State var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         VStack(spacing: 0) {
