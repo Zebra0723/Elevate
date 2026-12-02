@@ -216,11 +216,14 @@ final class LyricsService: ObservableObject {
     }
 
     private nonisolated static func get(_ endpoint: String, _ query: [URLQueryItem]) async -> Reply {
-        var parts = URLComponents(string: "https://lrclib.net/api/" + endpoint)
-        parts?.queryItems = query
+        guard var parts = URLComponents(string: "https://lrclib.net/api/" + endpoint) else {
+            return Reply(status: nil, json: nil)
+        }
+        parts.queryItems = query
         // URLComponents leaves "+" alone, which servers read as a space.
-        parts?.percentEncodedQuery = parts?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        guard let url = parts?.url else { return Reply(status: nil, json: nil) }
+        let encoded = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        parts.percentEncodedQuery = encoded
+        guard let url = parts.url else { return Reply(status: nil, json: nil) }
         var request = URLRequest(url: url, timeoutInterval: 15)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         request.setValue("Elevate/\(version) (macOS notch app)", forHTTPHeaderField: "User-Agent")
