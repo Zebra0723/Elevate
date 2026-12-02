@@ -1,0 +1,78 @@
+name: Build Mac app
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # github.com/ungive/mediaremote-adapter, pinned so builds are repeatable.
+  MRA_COMMIT: 9e9dcbe4f05e322a35e818c256b3e960c3a74f28
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Build the Now Playing helper
+        run: |
+          git clone https://github.com/ungive/mediaremote-adapter.git vendor/mediaremote-adapter
+          git -C vendor/mediaremote-adapter checkout "$MRA_COMMIT"
+          cmake -S vendor/mediaremote-adapter -B vendor/mediaremote-adapter/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build vendor/mediaremote-adapter/build --config Release
+          ls vendor/mediaremote-adapter/build
+
+      - name: Build Elevate.app
+        run: scripts/bundle.sh "0.1.${{ github.run_number }}"
+
+      - name: Check the Now Playing helper loads
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          APP="$PWD/build/Elevate.app"
+          /usr/bin/perl "$APP/Contents/Resources/MediaRemoteAdapter/mediaremote-adapter.pl" \
+            "$APP/Contents/Frameworks/MediaRemoteAdapter.framework" get --no-artwork
+          echo "helper exit code: $?"
+
+      - name: Render notch snapshots
+        continue-on-error: true
+        timeout-minutes: 2
+        run: build/Elevate.app/Contents/MacOS/Elevate --snapshot "$PWD/snapshots"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elevate-mac
+          path: build/Elevate.zip
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notch-snapshots
+          path: snapshots
+          if-no-files-found: ignore
+
+      - name: Publish to the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/Elevate.zip \
+            --target "${{ github.sha }}" \
+            --title "Elevate for Mac, version 0.1.${{ github.run_number }}" \
+            --notes "Install or update: paste this into Terminal: bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/${{ github.ref_name }}/scripts/install-mac.sh)
+
+          Version 0.1.${{ github.run_number }}, built from ${{ github.sha }}."

@@ -1,0 +1,65 @@
+# Roadmap
+
+Goal: everything Atoll does, plus custom features, with Elevate's own look.
+
+Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on private or undocumented macOS APIs, so it may break with updates
+
+## Foundation
+- [x] Notch panel over the camera on every Space and over fullscreen apps
+- [x] Exact notch size from the display; black pill on screens without a notch
+- [x] States: idle, peek on hover, compact live activity, alert, expanded
+- [x] Spring animations, outward-curving top corners, trackpad haptic on open
+- [x] Menu bar icon, launch at login, one-line installer, CI builds and releases
+- [ ] Stable code signature so macOS remembers permissions across updates (needed before any (P) feature)
+- [ ] Settings window (System Settings style) with export and import
+- [ ] Tabs in the open notch, with "open to" tab, tab rail option, two-finger swipe between tabs
+- [ ] Onboarding that explains each permission before asking
+- [ ] Animation speed, Reduce Motion support, island margin on external displays, choose display
+- [ ] In-app updates
+- [ ] Keyboard shortcut to open and close the notch
+
+## Media
+- [x] Now Playing from any app: art, title, artist, progress, controls (R)
+- [x] Compact music activity with album-tinted bars
+- [ ] AppleScript fallback for Music and Spotify if the adapter ever breaks
+- [ ] Seek with arrow keys while open; skip 15s for podcasts; shuffle and repeat
+- [ ] Favourite / like the current song (Music, Spotify via Web API)
+- [ ] Lyrics (LRCLIB, synced word by word), beside the player or under the closed notch
+- [ ] Real audio-reactive visualiser (Core Audio process tap) (P)
+- [ ] Source picker and per-app volume mixer
+- [ ] Minimal player mode, floating media controls
+- [ ] Track change pop-up
+
+## Live activities and HUDs
+- [x] Charging, unplugged, fully charged, low battery
+- [ ] Live charging wattage
+- [ ] Volume, brightness and keyboard backlight HUDs replacing the system ones (P, R)
+- [ ] Bluetooth / AirPods connected, with battery levels; AirPods listening mode
+- [ ] Wi-Fi, Personal Hotspot and offline HUDs
+- [ ] Focus mode changes
+- [ ] Screen recording indicator with stop button
+- [ ] Camera and microphone in-use indicators
+- [ ] Download progress (Safari, Chrome, Firefox, ...)
+- [ ] Timer live activity with pause and stop
+
+## Productivity
+- [ ] File shelf: drop files on the notch, drag them out, AirDrop, Quick Look, convert
+- [ ] Clipboard history (tab and keyboard panel), skips password manager items
+- [ ] Timers with presets, naming, mirrored from the Clock app
+- [ ] Calendar (3 days, week, month) and reminders (P)
+- [ ] Terminal tab (SwiftTerm), pop-out window
+- [ ] Notes
+- [ ] AI screen assistant
+
+## System
+- [ ] CPU, GPU, memory, network and disk stats
+- [ ] Battery popover with wattage and time remaining
+- [ ] Keep Awake button and shortcut
+- [ ] Weather (Open-Meteo)
+- [ ] AI usage meters (Claude, Codex, Gemini, Cursor, ...)
+
+## Lock screen (R)
+- [ ] Player with big artwork, widgets (weather, battery, calendar), unlock animation
+
+## Custom (yours)
+- [ ] _Add your ideas here_
