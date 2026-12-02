@@ -43,6 +43,10 @@ struct CommandItem: Identifiable {
 /// Forgiving matching: "saf" finds Safari, "vsc" finds Visual Studio Code,
 /// "ordtr" finds OrderTrack.
 enum Fuzzy {
+    /// Contains, initials, word start, prefix or exact, rather than just
+    /// the letters in order somewhere.
+    static let strong: Double = 50
+
     /// 0 for no match; higher is better.
     static func score(_ query: String, _ text: String) -> Double {
         let q = normalize(query)

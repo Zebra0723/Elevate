@@ -132,14 +132,20 @@ final class CommandModel: ObservableObject {
 
     private func search(_ text: String) -> [CommandItem] {
         let usage = UserDefaults.standard.dictionary(forKey: Self.usageKey) as? [String: Int] ?? [:]
-        var scored: [CommandItem] = []
-        for var item in actions() + appItems() + orderItems() {
+        var matches: [(item: CommandItem, match: Double)] = []
+        for item in actions() + appItems() + orderItems() {
             let match = Fuzzy.best(text, title: item.title, keywords: item.keywords)
-            guard match > 0 else { continue }
-            var score = match + Double(min(usage[item.id] ?? 0, 10)) * 1.5
-            if item.kind == .order { score -= 6 }
-            item.score = score
-            scored.append(item)
+            if match > 0 { matches.append((item, match)) }
+        }
+        // Loose letters-in-order matches ("saf" in "Sam Okafor") only show
+        // when nothing matches properly.
+        if matches.contains(where: { $0.match >= Fuzzy.strong }) {
+            matches.removeAll { $0.match < Fuzzy.strong }
+        }
+        var scored: [CommandItem] = matches.map { entry in
+            var item = entry.item
+            item.score = entry.match + Double(min(usage[item.id] ?? 0, 10)) * 1.5 - (item.kind == .order ? 6 : 0)
+            return item
         }
         scored.sort { $0.score > $1.score }
 
@@ -324,7 +330,7 @@ final class CommandModel: ObservableObject {
             id: "calc",
             title: "= " + shown,
             subtitle: "Press Return to copy",
-            icon: .symbol("equal.circle.fill", Color.orange),
+            icon: .symbol("equal", Color.orange),
             kind: .calculator,
             score: 1000
         ) {

@@ -19,12 +19,17 @@ struct ExpandedView: View {
                 HStack(spacing: 8) {
                     if viewModel.tabs.count > 1 {
                         NotchTabBar(viewModel: viewModel, nowPlaying: nowPlaying, orders: orders, tennis: tennis, namespace: namespace)
-                        Text(tabTitle(tab))
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .id(tabTitle(tab))
-                            .transition(.opacity)
+                        // The title only when it fits beside the tabs; the
+                        // highlighted tab already says where you are.
+                        ViewThatFits(in: .horizontal) {
+                            Text(tabTitle(tab))
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .lineLimit(1)
+                                .fixedSize()
+                            Color.clear.frame(width: 0, height: 0)
+                        }
+                        .id(tabTitle(tab))
+                        .transition(.opacity)
                     } else if nowPlaying.isSpotifyRunning, let icon = nowPlaying.spotifyIcon {
                         Image(nsImage: icon)
                             .resizable()
