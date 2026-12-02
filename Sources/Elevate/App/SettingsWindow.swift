@@ -9,6 +9,8 @@ final class SettingsWindowController {
 
     /// The app's live OrderTrack reader, for the status line.
     var orders: OrderTrackService?
+    /// The app's live TennisTVBot reader, for the status line and token.
+    var tennis: TennisBotService?
     private var window: NSWindow?
 
     func show() {
@@ -20,7 +22,7 @@ final class SettingsWindowController {
 
     private func makeWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 540, height: 760),
+            contentRect: NSRect(x: 0, y: 0, width: SettingsView.width, height: 760),
             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -28,7 +30,7 @@ final class SettingsWindowController {
         window.title = "Customise Elevate"
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: SettingsView(liveOrders: orders))
+        window.contentView = NSHostingView(rootView: SettingsView(liveOrders: orders, liveTennis: tennis))
         window.center()
         return window
     }
@@ -41,6 +43,8 @@ enum PreviewState: String, CaseIterable, Identifiable {
     case charging
     case orders
     case newOrder
+    case tennis
+    case picks
 
     var id: String { rawValue }
 
@@ -48,10 +52,12 @@ enum PreviewState: String, CaseIterable, Identifiable {
         switch self {
         case .open: return "Open"
         case .music: return "Music"
-        case .song: return "New song"
+        case .song: return "Song"
         case .charging: return "Charging"
         case .orders: return "Orders"
         case .newOrder: return "New order"
+        case .tennis: return "Tennis"
+        case .picks: return "Picks"
         }
     }
 }
@@ -63,18 +69,22 @@ final class NotchPreviewModel: ObservableObject {
     let nowPlaying: NowPlayingService
     let battery: BatteryService
     let orders: OrderTrackService
+    let tennis: TennisBotService
     let viewModel: NotchViewModel
     let sampleOrders = SampleOrders.summary()
+    let sampleTennis = SampleTennis.summary()
 
     init() {
         nowPlaying = NowPlayingService()
         battery = BatteryService()
         orders = OrderTrackService()
-        viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders)
+        tennis = TennisBotService()
+        viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis)
         viewModel.notchSize = CGSize(width: 185, height: 32)
         battery.setPreview(percent: 82, charging: true)
         nowPlaying.setPreview(track: SampleMusic.track(), artwork: SampleMusic.artwork())
         orders.setPreview(sampleOrders)
+        tennis.setPreview(sampleTennis)
         show(.open)
     }
 
@@ -94,6 +104,12 @@ final class NotchPreviewModel: ObservableObject {
         case .newOrder:
             if let order = sampleOrders.recent.first {
                 viewModel.applyPreview(alert: .newOrder(order, count: 1), music: true)
+            }
+        case .tennis:
+            viewModel.applyPreview(hovering: true, expanded: true, music: true, tab: .tennis)
+        case .picks:
+            if let picks = sampleTennis.picks {
+                viewModel.applyPreview(alert: .tennisPicks(picks), music: true)
             }
         }
     }
@@ -126,7 +142,10 @@ struct NotchPreview: View {
 }
 
 struct SettingsView: View {
+    static let width: CGFloat = 600
+
     var liveOrders: OrderTrackService?
+    var liveTennis: TennisBotService?
     @ObservedObject var settings = AppSettings.shared
     @StateObject var preview = NotchPreviewModel()
     @State var previewState: PreviewState = .open
@@ -242,6 +261,29 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    if let liveTennis {
+                        TennisStatusRow(tennis: liveTennis)
+                        TennisTokenRows(tennis: liveTennis)
+                    }
+                    Toggle("Tennis tab in the notch", isOn: Binding(
+                        get: { settings.tennisEnabled },
+                        set: { enabled in
+                            settings.tennisEnabled = enabled
+                            if enabled { liveTennis?.refresh() }
+                        }
+                    ))
+                    Group {
+                        Toggle("Pop up when new picks are in", isOn: $settings.tennisPicksPopups)
+                        Toggle("Pop up when a bot starts failing", isOn: $settings.tennisFailurePopups)
+                    }
+                    .disabled(!settings.tennisEnabled)
+                } header: {
+                    Text("Tennis bot")
+                } footer: {
+                    Text("TennisTVBot is private on GitHub, so Elevate needs a token to read it. Make a fine-grained token with access to only TennisTVBot, and give it Contents: Read-only and Actions: Read and write (write is just for Run now). It's kept in your Keychain. If you're signed in to the GitHub CLI, Elevate uses that instead and you can skip the token.")
+                }
+
+                Section {
                     HStack {
                         Text("Elevate \(Self.version)")
                             .foregroundStyle(.secondary)
@@ -278,6 +320,82 @@ struct SettingsView: View {
             // Leave the switch showing the real state below.
         }
         launchAtLogin = service.status == .enabled
+    }
+}
+
+/// "Connected, Tennis TV ran 2h ago" with buttons to check again and open GitHub.
+struct TennisStatusRow: View {
+    @ObservedObject var tennis: TennisBotService
+
+    var body: some View {
+        LabeledContent("Status") {
+            HStack(spacing: 10) {
+                Text(tennis.statusText)
+                    .foregroundStyle(tennis.status == .ready ? Color.secondary : Color.orange)
+                    .lineLimit(2)
+                Button("Check Now") {
+                    tennis.refresh(force: true)
+                }
+                Button("Open on GitHub") {
+                    NSWorkspace.shared.open(TennisBotData.actionsURL)
+                }
+            }
+        }
+    }
+}
+
+/// Paste, save or remove the GitHub token.
+struct TennisTokenRows: View {
+    @ObservedObject var tennis: TennisBotService
+    @State var token = ""
+    @State var message: String?
+
+    var body: some View {
+        LabeledContent("GitHub token") {
+            HStack(spacing: 8) {
+                SecureField("Token", text: $token, prompt: Text(placeholder))
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: 210)
+                    .onSubmit(save)
+                Button("Save", action: save)
+                    .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if tennis.tokenSource == .saved {
+                    Button("Remove") {
+                        tennis.removeToken()
+                        message = "Removed from the Keychain."
+                    }
+                }
+            }
+        }
+        LabeledContent(message ?? "No token yet?") {
+            Button("Create a Token on GitHub…") {
+                NSWorkspace.shared.open(TennisBotData.newTokenURL)
+            }
+        }
+    }
+
+    private var placeholder: String {
+        switch tennis.tokenSource {
+        case .saved: return "Saved in your Keychain"
+        case .githubCLI: return "Using the GitHub CLI"
+        case nil: return "github_pat_…"
+        }
+    }
+
+    private func save() {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        guard GitHubToken.isPlausible(trimmed) else {
+            message = "That doesn't look like a GitHub token."
+            return
+        }
+        if tennis.saveToken(trimmed) {
+            token = ""
+            message = "Saved. Checking GitHub…"
+        } else {
+            message = "Couldn't save it to the Keychain."
+        }
     }
 }
 

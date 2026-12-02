@@ -77,6 +77,9 @@ final class AppSettings: ObservableObject {
         static let newOrderPopups = "newOrderPopups"
         static let orderReminders = "orderReminders"
         static let hideMoney = "hideMoney"
+        static let tennisEnabled = "tennisEnabled"
+        static let tennisPicksPopups = "tennisPicksPopups"
+        static let tennisFailurePopups = "tennisFailurePopups"
     }
 
     private var defaults: UserDefaults { .standard }
@@ -126,6 +129,14 @@ final class AppSettings: ObservableObject {
     /// Shows dots instead of prices and totals, for screen sharing.
     @Published var hideMoney: Bool { didSet { defaults.set(hideMoney, forKey: Key.hideMoney) } }
 
+    // MARK: Tennis bot
+
+    /// The Tennis tab in the open notch.
+    @Published var tennisEnabled: Bool { didSet { defaults.set(tennisEnabled, forKey: Key.tennisEnabled) } }
+    @Published var tennisPicksPopups: Bool { didSet { defaults.set(tennisPicksPopups, forKey: Key.tennisPicksPopups) } }
+    /// When a bot that was working starts failing.
+    @Published var tennisFailurePopups: Bool { didSet { defaults.set(tennisFailurePopups, forKey: Key.tennisFailurePopups) } }
+
     static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
 
     private init() {
@@ -153,6 +164,9 @@ final class AppSettings: ObservableObject {
         newOrderPopups = d.object(forKey: Key.newOrderPopups) as? Bool ?? true
         orderReminders = d.object(forKey: Key.orderReminders) as? Bool ?? true
         hideMoney = d.object(forKey: Key.hideMoney) as? Bool ?? false
+        tennisEnabled = d.object(forKey: Key.tennisEnabled) as? Bool ?? true
+        tennisPicksPopups = d.object(forKey: Key.tennisPicksPopups) as? Bool ?? true
+        tennisFailurePopups = d.object(forKey: Key.tennisFailurePopups) as? Bool ?? true
     }
 
     func resetToDefaults() {
@@ -179,6 +193,9 @@ final class AppSettings: ObservableObject {
         newOrderPopups = true
         orderReminders = true
         hideMoney = false
+        tennisEnabled = true
+        tennisPicksPopups = true
+        tennisFailurePopups = true
     }
 
     /// A price or total, or dots when money is hidden.

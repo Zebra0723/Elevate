@@ -21,6 +21,7 @@ struct NotchRootView: View {
                     nowPlaying: viewModel.nowPlaying,
                     battery: viewModel.battery,
                     orders: viewModel.orders,
+                    tennis: viewModel.tennis,
                     namespace: namespace
                 )
                 .padding(.horizontal, top)
@@ -48,6 +49,7 @@ struct NotchContent: View {
     @ObservedObject var nowPlaying: NowPlayingService
     @ObservedObject var battery: BatteryService
     @ObservedObject var orders: OrderTrackService
+    @ObservedObject var tennis: TennisBotService
     let namespace: Namespace.ID
 
     var body: some View {
@@ -68,8 +70,8 @@ struct NotchContent: View {
                         namespace: namespace
                     )
                     .transition(.notchContent)
-                } else if let alert = viewModel.alert, alert.isOrder {
-                    OrderPopView(viewModel: viewModel, alert: alert)
+                } else if let alert = viewModel.alert, alert.isCard {
+                    CardPopView(viewModel: viewModel, alert: alert)
                         .transition(.notchContent)
                 } else if let alert = viewModel.alert {
                     AlertView(alert: alert, gap: viewModel.notchSize.width)
@@ -81,6 +83,7 @@ struct NotchContent: View {
                     nowPlaying: nowPlaying,
                     battery: battery,
                     orders: orders,
+                    tennis: tennis,
                     namespace: namespace
                 )
                 .transition(.notchContent)

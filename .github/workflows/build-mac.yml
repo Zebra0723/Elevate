@@ -64,6 +64,13 @@ jobs:
           "$APP" --orders-sample snapshots/ordertrack-sample.json --now 2026-12-02T10:00:00Z
           "$APP" --orders-report snapshots/ordertrack-sample.json --now 2026-12-02T10:00:00Z | tee snapshots/orders-report.txt
 
+      - name: Check the tennis report runs
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          mkdir -p snapshots
+          build/Elevate.app/Contents/MacOS/Elevate --tennis-report | tee snapshots/tennis-report.txt
+
       - name: Zip snapshots
         if: always()
         continue-on-error: true

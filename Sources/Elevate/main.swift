@@ -36,6 +36,16 @@ MainActor.assumeIsolated {
         exit(0)
     }
 
+    // `Elevate --tennis-report` prints what Elevate sees of TennisTVBot.
+    if args.contains("--tennis-report") {
+        Task.detached {
+            let result = await TennisBotService.fetch(cachedPicks: nil)
+            print(TennisReport.text(result))
+            exit(0)
+        }
+        dispatchMain()
+    }
+
     let delegate = AppDelegate()
     app.delegate = delegate
     app.setActivationPolicy(.accessory)

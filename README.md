@@ -1,6 +1,6 @@
 # Elevate
 
-A custom interface layer for macOS. First up: a dynamic notch that turns the MacBook camera housing into a live, interactive island (music, charging, your OrderTrack orders, and much more on the way; see [ROADMAP.md](ROADMAP.md)).
+A custom interface layer for macOS. First up: a dynamic notch that turns the MacBook camera housing into a live, interactive island (music, charging, your OrderTrack orders, your tennis bot, and much more on the way; see [ROADMAP.md](ROADMAP.md)).
 
 ## Install or update
 
@@ -10,17 +10,18 @@ Paste this into Terminal. It quits Elevate if it's running, downloads the newest
 bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/claude/compassionate-hopper-knznkm/scripts/install-mac.sh)
 ```
 
-Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu has Open Notch, Customise… (⌘,), Now Playing status, Orders (opens the notch on the Orders tab), Copy Update Command and Quit.
+Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu has Open Notch, Customise… (⌘,), Now Playing status, Orders (opens the notch on the Orders tab), Tennis (opens it on the Tennis tab), Copy Update Command and Quit.
 
 ## Customise
 
-Open it from the menu bar icon or the gear in the open notch. A live preview at the top shows the notch (open, music, new song, charging, orders, new order) as you change things.
+Open it from the menu bar icon or the gear in the open notch. A live preview at the top shows the notch (open, music, new song, charging, orders, new order, tennis, new picks) as you change things.
 
 - Look: colour (match album art or your own), visualiser (bars, wave, off), open notch size, corner roundness, album glow, header text, clock (on/off, 24-hour), battery in header, animation speed
 - Music: music beside the camera, song change pop-up
 - Behaviour: open on hover and hover delay, haptics, quit other notch apps, launch at login
 - Alerts: charging and low battery pop-ups
 - OrderTrack: status, Orders tab on or off, new order pop-ups, daily reminders, hide money amounts
+- Tennis bot: status, GitHub token, Tennis tab on or off, new picks and bot failure pop-ups
 
 ## What works now
 
@@ -32,7 +33,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Charging, unplugged, fully charged and low battery pop-ups.
 - Only one notch app at a time: the installer quits boring.notch, Atoll, NotchNook, Alcove, DynamicNotch, NotchDrop, MewNotch, NotchFree, Dynamic Lake, MediaMate and Notchmeister, and Elevate quits them whenever they start (switch off in Customise).
 - Clock and date in the open notch, battery level in its header.
-- OrderTrack (see below).
+- OrderTrack and TennisTVBot (see below).
 - Macs without a notch (or external displays) get a black pill that appears only when needed.
 
 ## OrderTrack in the notch
@@ -52,6 +53,33 @@ To check what Elevate reads, run this in Terminal:
 
 ```bash
 /Applications/Elevate.app/Contents/MacOS/Elevate --orders-report
+```
+
+## TennisTVBot in the notch
+
+TennisTVBot runs on GitHub Actions, so Elevate reads it through GitHub's API every 5 minutes (and when you open the Tennis tab).
+
+- **Tennis tab** (the tennis ball in the switch top left; it gets a red dot when the main bot's last run failed):
+  - Each bot's latest run: Tennis TV, Superbru, UK VPN, Scout and Roster, with a green, red or pulsing orange dot and how long ago. Click one to open that run on GitHub.
+  - The newest picks the bot submitted: the competition, the first three picks with how sure it was, and "+N more".
+  - **Run now** starts the Tennis TV bot on GitHub straight away.
+  - How many free games the scout found open, and overall accuracy once results are graded.
+- **New picks pop-up** when the bot submits picks for a competition, with its most confident pick. Click it to open the Tennis tab.
+- **Bot failed pop-up** when a bot that was working fails. Bots that keep failing don't pop up again.
+
+### Connecting it
+
+TennisTVBot is private, so Elevate needs a GitHub token to read it:
+
+1. Customise → Tennis bot → **Create a Token on GitHub…** (opens GitHub's fine-grained token page, partly filled in).
+2. Repository access: **Only select repositories** → TennisTVBot.
+3. Permissions: **Contents: Read-only** and **Actions: Read and write** (write is only for Run now; Read-only is fine without it). Pick a long expiry.
+4. Generate, copy, paste it into Customise and press Save.
+
+The token is kept in your login Keychain. If you're signed in to the GitHub CLI (`gh auth login`), Elevate uses that instead and no token is needed. To check what Elevate sees:
+
+```bash
+/Applications/Elevate.app/Contents/MacOS/Elevate --tennis-report
 ```
 
 ## How it's built
@@ -74,7 +102,11 @@ To check what Elevate reads, run this in Terminal:
 | `Services/NotchAppGuard.swift` | Quits other notch apps |
 | `Services/OrderTrackData.swift` | Reads OrderTrack's data and works out what its Home page shows |
 | `Services/OrderTrackService.swift` | Watches OrderTrack's data, new order and reminder pop-ups |
+| `Services/TennisBotData.swift` | Reads TennisTVBot's runs, picks, scout and accuracy from GitHub's replies |
+| `Services/TennisBotService.swift` | Checks GitHub every 5 minutes, Run now, picks and failure pop-ups |
+| `Services/GitHubToken.swift` | The GitHub token, kept in the Keychain (or the GitHub CLI's login) |
 | `App/SettingsWindow.swift` | The Customise window and its live preview |
 | `Support/AppSettings.swift` | Every setting, saved in UserDefaults |
 | `Support/SnapshotRenderer.swift` | `Elevate --snapshot <dir>` renders every state (and Customise) to PNG |
 | `Support/SampleOrders.swift` | Made-up OrderTrack data for snapshots, the preview and CI's check of the maths |
+| `Support/SampleTennis.swift` | Made-up TennisTVBot replies for snapshots and the preview |

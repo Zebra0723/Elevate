@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var nowPlaying: NowPlayingService?
     private var battery: BatteryService?
     private var orders: OrderTrackService?
+    private var tennis: TennisBotService?
     private var viewModel: NotchViewModel?
 
     static let updateCommand =
@@ -16,12 +17,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let nowPlaying = NowPlayingService()
         let battery = BatteryService()
         let orders = OrderTrackService()
-        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders)
+        let tennis = TennisBotService()
+        let viewModel = NotchViewModel(nowPlaying: nowPlaying, battery: battery, orders: orders, tennis: tennis)
         let controller = NotchController(viewModel: viewModel)
 
         self.nowPlaying = nowPlaying
         self.battery = battery
         self.orders = orders
+        self.tennis = tennis
         self.viewModel = viewModel
         self.controller = controller
 
@@ -30,7 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         nowPlaying.start()
         battery.start()
         orders.start()
+        tennis.start()
         SettingsWindowController.shared.orders = orders
+        SettingsWindowController.shared.tennis = tennis
         setUpStatusItem()
     }
 
@@ -67,6 +72,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if AppSettings.shared.ordersEnabled, let orders {
             menu.addItem(action("Orders: \(orders.statusText)", #selector(openOrders)))
         }
+        if AppSettings.shared.tennisEnabled, let tennis {
+            menu.addItem(action("Tennis: \(tennis.statusText)", #selector(openTennis)))
+        }
         menu.addItem(action("Copy Update Command", #selector(copyUpdateCommand)))
         menu.addItem(.separator())
         menu.addItem(action("Quit Elevate", #selector(quit), key: "q"))
@@ -90,6 +98,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openOrders() {
         viewModel?.open(to: .orders)
+    }
+
+    @objc private func openTennis() {
+        viewModel?.open(to: .tennis)
     }
 
     @objc private func openSettings() {

@@ -50,6 +50,7 @@ struct NotchTabBar: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var nowPlaying: NowPlayingService
     @ObservedObject var orders: OrderTrackService
+    @ObservedObject var tennis: TennisBotService
     let namespace: Namespace.ID
 
     var body: some View {
@@ -63,20 +64,31 @@ struct NotchTabBar: View {
                     Image(systemName: "music.note")
                 }
             }
-            button(.orders, help: "Orders") {
-                Image(systemName: "shippingbox.fill")
-                    .overlay(alignment: .topTrailing) {
-                        if orders.hasUrgent {
-                            Circle()
-                                .fill(OrdersPalette.bad)
-                                .frame(width: 6, height: 6)
-                                .offset(x: 4, y: -3)
-                        }
-                    }
+            if viewModel.isTabEnabled(.orders) {
+                button(.orders, help: "Orders") {
+                    Image(systemName: "shippingbox.fill")
+                        .overlay(alignment: .topTrailing) { dot(orders.hasUrgent) }
+                }
+            }
+            if viewModel.isTabEnabled(.tennis) {
+                button(.tennis, help: "Tennis bot") {
+                    Image(systemName: "tennisball.fill")
+                        .overlay(alignment: .topTrailing) { dot(tennis.hasProblem) }
+                }
             }
         }
         .padding(2)
         .background(Capsule().fill(Color.white.opacity(0.08)))
+    }
+
+    @ViewBuilder
+    private func dot(_ show: Bool) -> some View {
+        if show {
+            Circle()
+                .fill(OrdersPalette.bad)
+                .frame(width: 6, height: 6)
+                .offset(x: 4, y: -3)
+        }
     }
 
     private func button<Icon: View>(_ tab: NotchTab, help: String, @ViewBuilder icon: () -> Icon) -> some View {
@@ -85,11 +97,12 @@ struct NotchTabBar: View {
             withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
                 viewModel.tab = tab
             }
+            if tab == .tennis { tennis.refreshIfStale() }
         } label: {
             icon()
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Color.white.opacity(selected ? 1 : 0.5))
-                .frame(width: 30, height: 20)
+                .frame(width: viewModel.tabs.count > 2 ? 26 : 30, height: 20)
                 .background {
                     if selected {
                         Capsule()
@@ -180,12 +193,14 @@ struct OrdersPanel: View {
     }
 
     private func monthChange(_ summary: OrdersSummary) -> (text: String, color: Color) {
+        let previous = Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()
+        let month = previous.formatted(.dateTime.month(.abbreviated))
         guard summary.revenueLastMonth > 0 else {
-            return ("No sales last month", Color.white.opacity(0.45))
+            return ("No sales in \(month)", Color.white.opacity(0.45))
         }
         let change = Int(((summary.revenueThisMonth - summary.revenueLastMonth) / summary.revenueLastMonth * 100).rounded())
         return (
-            "\(change >= 0 ? "+" : "")\(change)% on last month",
+            "\(change >= 0 ? "+" : "")\(change)% vs \(month)",
             change >= 0 ? OrdersPalette.good : OrdersPalette.bad
         )
     }
@@ -458,8 +473,9 @@ struct AttentionRow: View {
 
 // MARK: - Pop-ups
 
-/// "New Chameleon order" or a reminder, dropping just below the camera.
-struct OrderPopView: View {
+/// A card dropping just below the camera: "New Chameleon order", an order
+/// reminder, new tennis picks or a failed bot.
+struct CardPopView: View {
     @ObservedObject var viewModel: NotchViewModel
     let alert: NotchAlert
     @ObservedObject var settings = AppSettings.shared
@@ -515,6 +531,10 @@ struct OrderPopView: View {
             return (OrdersPalette.symbol(order.business), color)
         case .orderReminder(let item, _):
             return (OrdersPalette.symbol(item.kind), OrdersPalette.tone(item.tone))
+        case .tennisPicks:
+            return ("tennisball.fill", TennisPalette.ball)
+        case .tennisFailure:
+            return ("exclamationmark.triangle.fill", OrdersPalette.bad)
         default:
             return ("shippingbox.fill", OrdersPalette.chameleon)
         }
@@ -541,6 +561,15 @@ struct OrderPopView: View {
                 }
             }
             .lineLimit(1)
+        case .tennisPicks(let picks):
+            VStack(alignment: .trailing, spacing: 0) {
+                Text("\(picks.picks.count)")
+                    .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(TennisPalette.ball)
+                Text(picks.picks.count == 1 ? "pick" : "picks")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.6))
+            }
         case .orderReminder(_, let more) where more > 0:
             Text("+\(more)")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
@@ -559,6 +588,10 @@ struct OrderPopView: View {
             return count == 1 ? "New \(order.businessName) order" : "\(count) new orders"
         case .orderReminder(let item, _):
             return item.title
+        case .tennisPicks(let picks):
+            return "Picks in for \(picks.competition)"
+        case .tennisFailure(let run):
+            return "\(run.name) bot failed"
         default:
             return ""
         }
@@ -571,6 +604,11 @@ struct OrderPopView: View {
             return [order.orderID, order.customer, order.item].filter { !$0.isEmpty }.joined(separator: " · ")
         case .orderReminder(let item, _):
             return settings.hideMoney ? item.privateSubtitle : item.subtitle
+        case .tennisPicks(let picks):
+            guard let top = picks.picks.max(by: { $0.confidence < $1.confidence }) else { return "Submitted" }
+            return "\(top.winner) to beat \(TennisBotData.surname(top.loser)), \(top.confidence)% sure"
+        case .tennisFailure(let run):
+            return "\(run.workflow), \(TennisBotData.ago(run.at)). Click to see the bots."
         default:
             return ""
         }

@@ -26,6 +26,10 @@ enum NotchAlert: Equatable {
     case newOrder(OrderInfo, count: Int)
     /// Something is overdue or due today; `more` is how many others are.
     case orderReminder(OrderAttention, more: Int)
+    /// TennisTVBot submitted picks for a competition.
+    case tennisPicks(TennisPicks)
+    /// One of TennisTVBot's bots was working and has now failed.
+    case tennisFailure(TennisBotRun)
 
     var isNowPlaying: Bool {
         if case .nowPlaying = self { return true }
@@ -39,14 +43,25 @@ enum NotchAlert: Equatable {
         }
     }
 
+    var isTennis: Bool {
+        switch self {
+        case .tennisPicks, .tennisFailure: return true
+        default: return false
+        }
+    }
+
+    /// A card with an icon and two lines of text (orders and tennis).
+    var isCard: Bool { isOrder || isTennis }
+
     /// Drops below the camera with a line of text, rather than staying level with it.
-    var isTall: Bool { isNowPlaying || isOrder }
+    var isTall: Bool { isNowPlaying || isCard }
 }
 
 /// The pages of the open notch.
 enum NotchTab: String, CaseIterable {
     case home
     case orders
+    case tennis
 }
 
 @MainActor
@@ -54,6 +69,7 @@ final class NotchViewModel: ObservableObject {
     let nowPlaying: NowPlayingService
     let battery: BatteryService
     let orders: OrderTrackService
+    let tennis: TennisBotService
 
     /// Size of the hardware notch, or of the stand-in on screens without one.
     @Published var notchSize = CGSize(width: 185, height: 32)
@@ -72,10 +88,11 @@ final class NotchViewModel: ObservableObject {
     private var alertTask: Task<Void, Never>?
     private var musicIdleTask: Task<Void, Never>?
 
-    init(nowPlaying: NowPlayingService, battery: BatteryService, orders: OrderTrackService) {
+    init(nowPlaying: NowPlayingService, battery: BatteryService, orders: OrderTrackService, tennis: TennisBotService) {
         self.nowPlaying = nowPlaying
         self.battery = battery
         self.orders = orders
+        self.tennis = tennis
         nowPlaying.onTrackChange = { [weak self] old, new in
             self?.trackChanged(old: old, new: new)
         }
@@ -87,6 +104,12 @@ final class NotchViewModel: ObservableObject {
         }
         orders.onReminders = { [weak self] items in
             self?.remind(items) ?? false
+        }
+        tennis.onNewPicks = { [weak self] picks in
+            self?.newPicks(picks)
+        }
+        tennis.onFailure = { [weak self] run in
+            self?.botFailed(run)
         }
     }
 
@@ -100,9 +123,22 @@ final class NotchViewModel: ObservableObject {
         return .idle
     }
 
-    /// The page shown when open: always Home while the Orders tab is turned off.
+    /// The page shown when open: Home if the picked tab is turned off.
     var activeTab: NotchTab {
-        settings.ordersEnabled ? tab : .home
+        isTabEnabled(tab) ? tab : .home
+    }
+
+    /// The tabs to offer, in order. Just Home means no tab switch at all.
+    var tabs: [NotchTab] {
+        NotchTab.allCases.filter(isTabEnabled)
+    }
+
+    func isTabEnabled(_ tab: NotchTab) -> Bool {
+        switch tab {
+        case .home: return true
+        case .orders: return settings.ordersEnabled
+        case .tennis: return settings.tennisEnabled
+        }
     }
 
     /// On screens without a notch there is nothing to cover when idle.
@@ -126,7 +162,7 @@ final class NotchViewModel: ObservableObject {
                 ? CGSize(width: width + 14, height: notch.height + 4)
                 : CGSize(width: width, height: notch.height)
         case .alert:
-            if alert?.isOrder == true {
+            if alert?.isCard == true {
                 return CGSize(width: max(notch.width + 2 * 112, 410), height: notch.height + 42)
             }
             if alert?.isNowPlaying == true {
@@ -203,9 +239,11 @@ final class NotchViewModel: ObservableObject {
 
     func handleTap() {
         guard !isExpanded else { return }
-        // Tapping an order pop-up opens straight to the orders.
+        // Tapping an order or tennis pop-up opens straight to its tab.
         if alert?.isOrder == true, settings.ordersEnabled {
             tab = .orders
+        } else if alert?.isTennis == true, settings.tennisEnabled {
+            tab = .tennis
         }
         open()
     }
@@ -221,6 +259,7 @@ final class NotchViewModel: ObservableObject {
         alertTask?.cancel()
         alert = nil
         isExpanded = true
+        if activeTab == .tennis { tennis.refreshIfStale() }
         Haptics.tap()
     }
 
@@ -273,6 +312,16 @@ final class NotchViewModel: ObservableObject {
         guard !isExpanded, alert == nil, let first = items.first else { return false }
         show(.orderReminder(first, more: items.count - 1), for: 5)
         return true
+    }
+
+    private func newPicks(_ picks: TennisPicks) {
+        guard settings.tennisEnabled, settings.tennisPicksPopups else { return }
+        show(.tennisPicks(picks), for: 5)
+    }
+
+    private func botFailed(_ run: TennisBotRun) {
+        guard settings.tennisEnabled, settings.tennisFailurePopups else { return }
+        show(.tennisFailure(run), for: 5)
     }
 
     private func batteryEvent(_ event: BatteryEvent) {

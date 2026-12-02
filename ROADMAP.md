@@ -74,4 +74,8 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [x] Hide money amounts
 - [ ] Mark an item arrived or change an order's status from the notch (needs OrderTrack to accept changes from Elevate)
 - [ ] Open a specific order in OrderTrack (needs a link scheme in OrderTrack)
+- [x] TennisTVBot Tennis tab: each bot's latest run, newest picks, free-game scout, accuracy
+- [x] Run the Tennis TV bot from the notch
+- [x] New picks and bot failed pop-ups
+- [ ] Results as matches finish (needs TennisTVBot to grade picks into cumulative-stats.json)
 - [ ] _More of your ideas here_

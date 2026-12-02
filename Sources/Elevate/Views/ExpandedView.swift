@@ -7,6 +7,7 @@ struct ExpandedView: View {
     @ObservedObject var nowPlaying: NowPlayingService
     @ObservedObject var battery: BatteryService
     @ObservedObject var orders: OrderTrackService
+    @ObservedObject var tennis: TennisBotService
     let namespace: Namespace.ID
     @ObservedObject var settings = AppSettings.shared
 
@@ -16,8 +17,8 @@ struct ExpandedView: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    if settings.ordersEnabled {
-                        NotchTabBar(viewModel: viewModel, nowPlaying: nowPlaying, orders: orders, namespace: namespace)
+                    if viewModel.tabs.count > 1 {
+                        NotchTabBar(viewModel: viewModel, nowPlaying: nowPlaying, orders: orders, tennis: tennis, namespace: namespace)
                         Text(tabTitle(tab))
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
                             .lineLimit(1)
@@ -85,6 +86,9 @@ struct ExpandedView: View {
                     .transition(.tabPage(leading: true))
                 case .orders:
                     OrdersPanel(viewModel: viewModel, orders: orders)
+                        .transition(.tabPage(leading: viewModel.tab == .tennis))
+                case .tennis:
+                    TennisPanel(viewModel: viewModel, tennis: tennis)
                         .transition(.tabPage(leading: false))
                 }
             }
@@ -116,6 +120,8 @@ struct ExpandedView: View {
             return settings.headerLabel.isEmpty ? "Home" : settings.headerLabel
         case .orders:
             return "Orders"
+        case .tennis:
+            return "Tennis"
         }
     }
 }

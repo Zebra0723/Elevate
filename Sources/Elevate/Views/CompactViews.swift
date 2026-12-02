@@ -105,6 +105,8 @@ struct AlertView: View {
         case .nowPlaying(let title, _): return title
         case .newOrder(let order, _): return order.orderID
         case .orderReminder(let item, _): return item.title
+        case .tennisPicks(let picks): return picks.competition
+        case .tennisFailure(let run): return run.name
         }
     }
 
@@ -116,13 +118,14 @@ struct AlertView: View {
         case .lowBattery: return "exclamationmark.triangle.fill"
         case .nowPlaying: return "music.note"
         case .newOrder, .orderReminder: return "shippingbox.fill"
+        case .tennisPicks, .tennisFailure: return "tennisball.fill"
         }
     }
 
     private var percent: Int {
         switch alert {
         case .pluggedIn(let value), .unplugged(let value), .lowBattery(let value): return value
-        case .fullyCharged, .nowPlaying, .newOrder, .orderReminder: return 100
+        case .fullyCharged, .nowPlaying, .newOrder, .orderReminder, .tennisPicks, .tennisFailure: return 100
         }
     }
 
@@ -138,7 +141,7 @@ struct AlertView: View {
         case .pluggedIn, .fullyCharged: return .green
         case .unplugged: return .white
         case .lowBattery: return .red
-        case .nowPlaying, .newOrder, .orderReminder: return .white
+        case .nowPlaying, .newOrder, .orderReminder, .tennisPicks, .tennisFailure: return .white
         }
     }
 }
