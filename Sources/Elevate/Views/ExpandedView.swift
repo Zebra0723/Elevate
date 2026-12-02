@@ -54,6 +54,8 @@ struct NowPlayingPanel: View {
             HStack(spacing: 14) {
                 ArtworkView(image: nowPlaying.artwork, size: 100, corner: 16)
                     .shadow(color: Color(nsColor: nowPlaying.artworkColor).opacity(0.35), radius: 12, y: 4)
+                    .onTapGesture { nowPlaying.openSpotify() }
+                    .help("Open Spotify")
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(track.title)
@@ -82,13 +84,25 @@ struct NowPlayingPanel: View {
             HStack(spacing: 14) {
                 ArtworkView(image: nil, size: 100, corner: 16)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Nothing playing")
+                    Text(nowPlaying.isSpotifyRunning ? "Nothing playing" : "Spotify isn't open")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Color.white)
                     Text(emptyHint)
                         .font(.system(size: 12))
                         .foregroundStyle(Color.white.opacity(0.5))
                         .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        nowPlaying.openSpotify()
+                    } label: {
+                        Text("Open Spotify")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Color.black)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(Color(red: 0.114, green: 0.725, blue: 0.329)))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
                 }
             }
         }
@@ -98,7 +112,7 @@ struct NowPlayingPanel: View {
         if case .unavailable(let reason) = nowPlaying.status {
             return "Now Playing isn't working: \(reason)."
         }
-        return "Play something in Music, Spotify or your browser."
+        return nowPlaying.isSpotifyRunning ? "Play something in Spotify." : "Open it and play something to see it here."
     }
 }
 

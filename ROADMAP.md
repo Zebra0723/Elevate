@@ -19,14 +19,14 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [ ] Keyboard shortcut to open and close the notch
 
 ## Media
-- [x] Now Playing from any app: art, title, artist, progress, controls (R)
+- [x] Now Playing from Spotify only (your choice): art, title, artist, progress, controls (R)
 - [x] Compact music activity with album-tinted bars
 - [ ] AppleScript fallback for Music and Spotify if the adapter ever breaks
 - [ ] Seek with arrow keys while open; skip 15s for podcasts; shuffle and repeat
 - [ ] Favourite / like the current song (Music, Spotify via Web API)
 - [ ] Lyrics (LRCLIB, synced word by word), beside the player or under the closed notch
 - [ ] Real audio-reactive visualiser (Core Audio process tap) (P)
-- [ ] Source picker and per-app volume mixer
+- [ ] Source picker (if you ever want more than Spotify) and per-app volume mixer
 - [ ] Minimal player mode, floating media controls
 - [ ] Track change pop-up
 

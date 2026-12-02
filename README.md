@@ -16,7 +16,7 @@ Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu ha
 
 - The notch sits exactly over the camera housing and is invisible until something happens.
 - Hover: the notch swells; rest on it (or click) and it drops open.
-- Music from any app (Music, Spotify, browsers...): album art and bouncing bars either side of the camera, tinted with the album colour. Open it for big artwork, title, artist, a draggable progress bar and previous / play-pause / next.
+- Music from Spotify (other apps are ignored): album art and bouncing bars either side of the camera, tinted with the album colour. Open it for big artwork, title, artist, a draggable progress bar and previous / play-pause / next. Click the artwork to bring Spotify to the front. Spotify shows even while it's paused and another app (a browser video, say) is playing.
 - Charging, unplugged, fully charged and low battery pop-ups.
 - Clock and date in the open notch, battery level in its header.
 - Macs without a notch (or external displays) get a black pill that appears only when needed.
@@ -26,7 +26,7 @@ Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu ha
 - Swift + SwiftUI, with an AppKit panel above the menu bar on every Space. Swift package, no Xcode project: `Package.swift`, sources in `Sources/Elevate`.
 - `scripts/bundle.sh` compiles a universal binary and assembles `Elevate.app`.
 - Every push to `main` or a `claude/*` branch builds on GitHub Actions (`.github/workflows/build-mac.yml`), renders PNG snapshots of every notch state (artifact `notch-snapshots`) and publishes `Elevate.zip` to the `latest` release.
-- Now Playing uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD 3-Clause). Since macOS 15.4 only Apple-signed programs can read what's playing, so the adapter runs through the system's Perl, which is allowed to.
+- Now Playing uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD 3-Clause). Since macOS 15.4 only Apple-signed programs can read what's playing, so the adapter runs through the system's Perl, which is allowed to. Elevate reads Spotify's own state with it, listens for Spotify's play/pause announcements, and sends controls through MediaRemote while Spotify is the active player or by AppleScript otherwise (macOS then asks once to let Elevate control Spotify).
 
 ## Code map
 
@@ -36,6 +36,6 @@ Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu ha
 | `Notch/NotchViewModel.swift` | The notch's state (idle, peek, compact, alert, expanded) and sizes |
 | `Notch/NotchShape.swift` | The animatable notch outline |
 | `Views/` | Compact, alert and expanded content |
-| `Services/NowPlayingService.swift` | Talks to the Now Playing helper |
+| `Services/NowPlayingService.swift` | Spotify's now playing state and controls |
 | `Services/BatteryService.swift` | Battery level and charging events |
 | `Support/SnapshotRenderer.swift` | `Elevate --snapshot <dir>` renders every state to PNG |
