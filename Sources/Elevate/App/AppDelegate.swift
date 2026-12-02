@@ -1,5 +1,4 @@
 import AppKit
-import ServiceManagement
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -8,7 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var nowPlaying: NowPlayingService?
     private var battery: BatteryService?
     private var viewModel: NotchViewModel?
-    private let notchAppGuard = NotchAppGuard()
 
     static let updateCommand =
         "bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/claude/compassionate-hopper-knznkm/scripts/install-mac.sh)"
@@ -24,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self.viewModel = viewModel
         self.controller = controller
 
-        notchAppGuard.start()
+        NotchAppGuard.shared.start()
         controller.start()
         nowPlaying.start()
         battery.start()
@@ -58,10 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(disabled("Elevate \(version)"))
         menu.addItem(.separator())
         menu.addItem(action("Open Notch", #selector(openNotch)))
-        menu.addItem(toggle("Open on Hover", Prefs.openOnHover, #selector(toggleOpenOnHover)))
-        menu.addItem(toggle("Haptic Feedback", Prefs.haptics, #selector(toggleHaptics)))
-        menu.addItem(toggle("Launch at Login", SMAppService.mainApp.status == .enabled, #selector(toggleLaunchAtLogin)))
-        menu.addItem(toggle("Quit Other Notch Apps", Prefs.quitOtherNotchApps, #selector(toggleQuitOthers)))
+        menu.addItem(action("Customise…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(disabled("Now Playing: \(nowPlaying?.statusText ?? "Off")"))
         menu.addItem(action("Copy Update Command", #selector(copyUpdateCommand)))
@@ -81,43 +76,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    private func toggle(_ title: String, _ isOn: Bool, _ selector: Selector) -> NSMenuItem {
-        let item = action(title, selector)
-        item.state = isOn ? .on : .off
-        return item
-    }
-
     @objc private func openNotch() {
         viewModel?.open()
     }
 
-    @objc private func toggleOpenOnHover() {
-        Prefs.openOnHover.toggle()
-    }
-
-    @objc private func toggleQuitOthers() {
-        Prefs.quitOtherNotchApps.toggle()
-        if Prefs.quitOtherNotchApps { notchAppGuard.start() }
-    }
-
-    @objc private func toggleHaptics() {
-        Prefs.haptics.toggle()
-    }
-
-    @objc private func toggleLaunchAtLogin() {
-        let service = SMAppService.mainApp
-        do {
-            if service.status == .enabled {
-                try service.unregister()
-            } else {
-                try service.register()
-            }
-        } catch {
-            let alert = NSAlert()
-            alert.messageText = "Could not change Launch at Login"
-            alert.informativeText = error.localizedDescription
-            alert.runModal()
-        }
+    @objc private func openSettings() {
+        SettingsWindowController.shared.show()
     }
 
     @objc private func copyUpdateCommand() {

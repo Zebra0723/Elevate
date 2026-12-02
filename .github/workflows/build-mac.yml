@@ -51,9 +51,12 @@ jobs:
       - name: Render notch snapshots
         continue-on-error: true
         timeout-minutes: 2
-        run: |
-          build/Elevate.app/Contents/MacOS/Elevate --snapshot "$PWD/snapshots"
-          (cd snapshots && zip -q ../build/notch-snapshots.zip *.png)
+        run: build/Elevate.app/Contents/MacOS/Elevate --snapshot "$PWD/snapshots"
+
+      - name: Zip snapshots
+        if: always()
+        continue-on-error: true
+        run: (cd snapshots && zip -q ../build/notch-snapshots.zip *.png)
 
       - uses: actions/upload-artifact@v4
         with:

@@ -4,6 +4,7 @@ import AppKit
 /// draws on the notch: once at launch and again whenever one starts.
 @MainActor
 final class NotchAppGuard {
+    static let shared = NotchAppGuard()
     /// Lowercased app names, executable names or pieces of bundle IDs.
     nonisolated static let knownApps = [
         "boringnotch", "boring.notch", "theboringnotch",
@@ -43,13 +44,14 @@ final class NotchAppGuard {
         guard !bundleID.hasPrefix("com.apple."), bundleID != "com.zebra0723.elevate" else { return false }
         let name = (app.localizedName ?? "").lowercased()
         let executable = app.executableURL?.lastPathComponent.lowercased() ?? ""
+        let bundleName = app.bundleURL?.deletingPathExtension().lastPathComponent.lowercased() ?? ""
         return knownApps.contains { key in
-            bundleID.contains(key) || name == key || executable == key
+            bundleID.contains(key) || name == key || executable == key || bundleName == key
         }
     }
 
     private func quitOthers(in apps: [NSRunningApplication]) {
-        guard Prefs.quitOtherNotchApps else { return }
+        guard AppSettings.shared.quitOtherNotchApps else { return }
         for app in apps where Self.isNotchApp(app) {
             app.terminate()
             // Some ignore a polite quit, especially right after launching.

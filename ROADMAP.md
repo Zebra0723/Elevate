@@ -13,10 +13,12 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [x] Quits other notch apps (installer and whenever they start)
 - [x] Album art glides between states, blur-in content, album-colour glow, pressable buttons
 - [ ] Stable code signature so macOS remembers permissions across updates (needed before any (P) feature)
-- [ ] Settings window (System Settings style) with export and import
+- [x] Customise window with live preview (colour, visualiser, size, corners, glow, header text, clock, animation speed, behaviour, alerts)
+- [ ] Export and import settings
 - [ ] Tabs in the open notch, with "open to" tab, tab rail option, two-finger swipe between tabs
 - [ ] Onboarding that explains each permission before asking
-- [ ] Animation speed, Reduce Motion support, island margin on external displays, choose display
+- [x] Animation speed
+- [ ] Reduce Motion support, island margin on external displays, choose display
 - [ ] In-app updates
 - [ ] Keyboard shortcut to open and close the notch
 

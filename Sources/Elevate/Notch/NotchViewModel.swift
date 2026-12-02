@@ -43,6 +43,8 @@ final class NotchViewModel: ObservableObject {
     @Published private(set) var alert: NotchAlert?
     @Published private(set) var musicActive = false
 
+    private var settings: AppSettings { .shared }
+
     private var hoverTask: Task<Void, Never>?
     private var alertTask: Task<Void, Never>?
     private var musicIdleTask: Task<Void, Never>?
@@ -63,7 +65,7 @@ final class NotchViewModel: ObservableObject {
     var mode: NotchMode {
         if isExpanded { return .expanded }
         if alert != nil { return .alert }
-        if musicActive { return .compact }
+        if musicActive && settings.showCompactMusic { return .compact }
         if isHovering { return .peek }
         return .idle
     }
@@ -94,7 +96,8 @@ final class NotchViewModel: ObservableObject {
             }
             return CGSize(width: notch.width + 2 * alertSideWidth, height: notch.height)
         case .expanded:
-            return CGSize(width: max(notch.width + 2 * 180, 560), height: notch.height + 158)
+            let scale = settings.size.factor
+            return CGSize(width: max(notch.width + 2 * 180, 560) * scale, height: notch.height + 158 * scale)
         }
     }
 
@@ -114,17 +117,19 @@ final class NotchViewModel: ObservableObject {
         case .idle: return 10
         case .peek, .compact: return 13
         case .alert: return alert?.isNowPlaying == true ? 22 : 13
-        case .expanded: return 32
+        case .expanded: return CGFloat(settings.roundness)
         }
     }
 
     /// Opening bounces a little; everything else settles quickly.
     var animation: Animation {
+        let spring: Animation
         switch mode {
-        case .expanded: return .spring(response: 0.46, dampingFraction: 0.72)
-        case .alert, .compact: return .spring(response: 0.42, dampingFraction: 0.76)
-        case .idle, .peek: return .spring(response: 0.34, dampingFraction: 0.88)
+        case .expanded: spring = .spring(response: 0.46, dampingFraction: 0.72)
+        case .alert, .compact: spring = .spring(response: 0.42, dampingFraction: 0.76)
+        case .idle, .peek: spring = .spring(response: 0.34, dampingFraction: 0.88)
         }
+        return spring.speed(settings.animationSpeed)
     }
 
     // MARK: - Interaction
@@ -135,8 +140,8 @@ final class NotchViewModel: ObservableObject {
         hoverTask?.cancel()
 
         if hovering {
-            guard Prefs.openOnHover, !isExpanded, NSEvent.pressedMouseButtons == 0 else { return }
-            let delay = Prefs.hoverDelay
+            guard settings.openOnHover, !isExpanded, NSEvent.pressedMouseButtons == 0 else { return }
+            let delay = settings.hoverDelay
             hoverTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(Int(delay * 1000)))
                 guard let self, !Task.isCancelled, self.isHovering else { return }
@@ -191,7 +196,7 @@ final class NotchViewModel: ObservableObject {
         if let track, track.isPlaying {
             musicActive = true
             // A different song (not just play after pause): show what it is.
-            if track.identity != old?.identity {
+            if track.identity != old?.identity, settings.songChangePopup {
                 show(.nowPlaying(title: track.title, artist: track.artist), for: 3.2)
             }
         } else if musicActive {
@@ -208,10 +213,14 @@ final class NotchViewModel: ObservableObject {
 
     private func batteryEvent(_ event: BatteryEvent) {
         switch event {
-        case .pluggedIn(let percent): show(.pluggedIn(percent: percent))
-        case .unplugged(let percent): show(.unplugged(percent: percent))
-        case .fullyCharged: show(.fullyCharged)
-        case .low(let percent): show(.lowBattery(percent: percent), for: 4)
+        case .pluggedIn(let percent):
+            if settings.chargingAlerts { show(.pluggedIn(percent: percent)) }
+        case .unplugged(let percent):
+            if settings.chargingAlerts { show(.unplugged(percent: percent)) }
+        case .fullyCharged:
+            if settings.chargingAlerts { show(.fullyCharged) }
+        case .low(let percent):
+            if settings.lowBatteryAlerts { show(.lowBattery(percent: percent), for: 4) }
         }
     }
 

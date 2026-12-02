@@ -8,21 +8,8 @@ enum SnapshotRenderer {
     static func renderAll(to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
-        let artwork = NSImage(size: NSSize(width: 300, height: 300), flipped: false) { rect in
-            NSGradient(colors: [.systemPink, .systemOrange, .systemYellow])?.draw(in: rect, angle: 35)
-            return true
-        }
-        let track = NowPlayingTrack(
-            title: "Midnight Drive",
-            artist: "Neon Coast",
-            album: "Elevate Sessions",
-            bundleID: "com.spotify.client",
-            isPlaying: true,
-            duration: 214,
-            elapsed: 83,
-            timestamp: Date(),
-            playbackRate: 1
-        )
+        let artwork = SampleMusic.artwork()
+        let track = SampleMusic.track()
 
         let nowPlaying = NowPlayingService()
         let battery = BatteryService()
@@ -73,13 +60,44 @@ enum SnapshotRenderer {
                 print("snapshot \(name): failed to render")
                 continue
             }
-            let url = directory.appendingPathComponent("\(name).png")
-            do {
-                try png.write(to: url)
-                print("snapshot \(name): \(url.path)")
-            } catch {
-                print("snapshot \(name): \(error.localizedDescription)")
-            }
+            write(png, named: name, in: directory)
+        }
+
+        renderSettingsWindow(to: directory)
+    }
+
+    private static func write(_ png: Data, named name: String, in directory: URL) {
+        let url = directory.appendingPathComponent("\(name).png")
+        do {
+            try png.write(to: url)
+            print("snapshot \(name): \(url.path)")
+        } catch {
+            print("snapshot \(name): \(error.localizedDescription)")
+        }
+    }
+
+    /// The Customise window, drawn through AppKit so its controls render.
+    private static func renderSettingsWindow(to directory: URL) {
+        let size = NSSize(width: 540, height: 1500)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.appearance = NSAppearance(named: .darkAqua)
+        let host = NSHostingView(rootView: SettingsView().frame(width: size.width, height: size.height))
+        host.frame = NSRect(origin: .zero, size: size)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+            print("snapshot 9-settings: failed to render")
+            return
+        }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        if let png = rep.representation(using: .png, properties: [:]) {
+            write(png, named: "9-settings", in: directory)
         }
     }
 }

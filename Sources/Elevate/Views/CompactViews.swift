@@ -5,17 +5,19 @@ struct CompactMusicView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var nowPlaying: NowPlayingService
     let namespace: Namespace.ID
+    @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
         CompactRow(gap: viewModel.notchSize.width) {
             ArtworkView(image: nowPlaying.artwork, size: max(16, viewModel.notchSize.height - 12), corner: 6)
                 .matchedGeometryEffect(id: "artwork", in: namespace)
         } trailing: {
-            MusicBars(
+            Visualizer(
+                style: settings.visualizer,
                 isPlaying: nowPlaying.track?.isPlaying ?? false,
-                color: Color(nsColor: nowPlaying.artworkColor)
+                color: settings.accent(album: nowPlaying.artworkColor)
             )
-            .frame(width: 20, height: 14)
+            .frame(width: settings.visualizer == .wave ? 26 : 20, height: 14)
         }
     }
 }
@@ -27,6 +29,7 @@ struct TrackPopView: View {
     let title: String
     let artist: String
     let namespace: Namespace.ID
+    @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
         let artSize = max(30, viewModel.bodySize.height - 22)
@@ -36,13 +39,14 @@ struct TrackPopView: View {
             HStack(alignment: .center, spacing: 0) {
                 ArtworkView(image: nowPlaying.artwork, size: artSize, corner: 12)
                     .matchedGeometryEffect(id: "artwork", in: namespace)
-                    .shadow(color: Color(nsColor: nowPlaying.artworkColor).opacity(0.4), radius: 8, y: 2)
+                    .shadow(color: settings.accent(album: nowPlaying.artworkColor).opacity(0.4), radius: 8, y: 2)
                 Spacer(minLength: 0)
-                MusicBars(
+                Visualizer(
+                    style: settings.visualizer,
                     isPlaying: nowPlaying.track?.isPlaying ?? false,
-                    color: Color(nsColor: nowPlaying.artworkColor)
+                    color: settings.accent(album: nowPlaying.artworkColor)
                 )
-                .frame(width: 20, height: 14)
+                .frame(width: settings.visualizer == .wave ? 26 : 20, height: 14)
             }
             .padding(.horizontal, 14)
             .frame(maxHeight: .infinity)

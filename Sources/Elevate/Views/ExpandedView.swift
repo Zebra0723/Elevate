@@ -6,6 +6,7 @@ struct ExpandedView: View {
     @ObservedObject var nowPlaying: NowPlayingService
     @ObservedObject var battery: BatteryService
     let namespace: Namespace.ID
+    @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,11 +18,12 @@ struct ExpandedView: View {
                             .frame(width: 16, height: 16)
                         Text(nowPlaying.track?.isPlaying == true ? "Now Playing" : "Spotify")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    } else {
+                    } else if !settings.headerLabel.isEmpty {
                         Image(systemName: "sparkles")
                             .font(.system(size: 11, weight: .semibold))
-                        Text("Elevate")
+                        Text(settings.headerLabel)
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .lineLimit(1)
                     }
                 }
                 .foregroundStyle(Color.white.opacity(0.7))
@@ -29,13 +31,26 @@ struct ExpandedView: View {
 
                 Color.clear.frame(width: viewModel.notchSize.width)
 
-                HStack(spacing: 6) {
-                    if battery.hasBattery {
-                        Text("\(battery.percent)%")
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.white.opacity(0.75))
-                        BatteryIcon(percent: battery.percent, charging: battery.isCharging || battery.isPluggedIn)
+                HStack(spacing: 10) {
+                    if settings.showBatteryInHeader && battery.hasBattery {
+                        HStack(spacing: 6) {
+                            Text("\(battery.percent)%")
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Color.white.opacity(0.75))
+                            BatteryIcon(percent: battery.percent, charging: battery.isCharging || battery.isPluggedIn)
+                        }
                     }
+                    Button {
+                        SettingsWindowController.shared.show()
+                    } label: {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.55))
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableStyle())
+                    .help("Customise Elevate")
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -45,8 +60,10 @@ struct ExpandedView: View {
             HStack(alignment: .center, spacing: 18) {
                 NowPlayingPanel(nowPlaying: nowPlaying, namespace: namespace)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                ClockPanel()
-                    .frame(width: 128)
+                if settings.showClock {
+                    ClockPanel(use24Hour: settings.use24HourClock)
+                        .frame(width: 128 * settings.size.factor)
+                }
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 16)
@@ -54,9 +71,9 @@ struct ExpandedView: View {
         }
         .background(alignment: .bottomLeading) {
             // A soft glow in the album's colour behind the artwork.
-            if nowPlaying.track != nil {
+            if nowPlaying.track != nil && settings.albumGlow {
                 RadialGradient(
-                    colors: [Color(nsColor: nowPlaying.artworkColor).opacity(0.3), Color.clear],
+                    colors: [settings.accent(album: nowPlaying.artworkColor).opacity(0.3), Color.clear],
                     center: UnitPoint(x: 0.16, y: 0.62),
                     startRadius: 0,
                     endRadius: 260
@@ -72,13 +89,15 @@ struct ExpandedView: View {
 struct NowPlayingPanel: View {
     @ObservedObject var nowPlaying: NowPlayingService
     let namespace: Namespace.ID
+    @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
+        let artSize = 100 * settings.size.factor
         if let track = nowPlaying.track {
             HStack(spacing: 14) {
-                ArtworkView(image: nowPlaying.artwork, size: 100, corner: 18)
+                ArtworkView(image: nowPlaying.artwork, size: artSize, corner: 18)
                     .matchedGeometryEffect(id: "artwork", in: namespace)
-                    .shadow(color: Color(nsColor: nowPlaying.artworkColor).opacity(0.45), radius: 16, y: 6)
+                    .shadow(color: settings.accent(album: nowPlaying.artworkColor).opacity(0.45), radius: 16, y: 6)
                     .onTapGesture { nowPlaying.openSpotify() }
                     .help("Open Spotify")
 
@@ -92,7 +111,7 @@ struct NowPlayingPanel: View {
                         .foregroundStyle(Color.white.opacity(0.6))
                         .lineLimit(1)
 
-                    ProgressScrubber(track: track, tint: Color(nsColor: nowPlaying.artworkColor)) { seconds in
+                    ProgressScrubber(track: track, tint: settings.accent(album: nowPlaying.artworkColor)) { seconds in
                         nowPlaying.seek(to: seconds)
                     }
                     .padding(.top, 6)
@@ -107,7 +126,7 @@ struct NowPlayingPanel: View {
             }
         } else {
             HStack(spacing: 14) {
-                ArtworkView(image: nil, size: 100, corner: 16)
+                ArtworkView(image: nil, size: artSize, corner: 18)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(nowPlaying.isSpotifyRunning ? "Nothing playing" : "Spotify isn't open")
                         .font(.system(size: 15, weight: .semibold))
@@ -230,10 +249,12 @@ struct ControlButton: View {
 }
 
 struct ClockPanel: View {
+    var use24Hour = false
+
     var body: some View {
         TimelineView(.everyMinute) { context in
             VStack(alignment: .trailing, spacing: 1) {
-                Text(context.date, format: .dateTime.hour().minute())
+                Text(timeText(context.date))
                     .font(.system(size: 34, weight: .semibold, design: .rounded))
                     .foregroundStyle(Color.white)
                     .monospacedDigit()
@@ -248,5 +269,14 @@ struct ClockPanel: View {
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
+    }
+
+    private func timeText(_ date: Date) -> String {
+        if use24Hour {
+            let formatter = DateFormatter()
+            formatter.dateFormat = "HH:mm"
+            return formatter.string(from: date)
+        }
+        return date.formatted(.dateTime.hour().minute())
     }
 }

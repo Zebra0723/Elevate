@@ -1,0 +1,199 @@
+import AppKit
+import SwiftUI
+
+enum AccentSource: String, CaseIterable, Identifiable {
+    case album
+    case custom
+
+    var id: String { rawValue }
+}
+
+enum VisualizerStyle: String, CaseIterable, Identifiable {
+    case bars
+    case wave
+    case off
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .bars: return "Bars"
+        case .wave: return "Wave"
+        case .off: return "Off"
+        }
+    }
+}
+
+enum NotchScale: String, CaseIterable, Identifiable {
+    case small
+    case standard
+    case large
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .small: return "Small"
+        case .standard: return "Standard"
+        case .large: return "Large"
+        }
+    }
+
+    var factor: CGFloat {
+        switch self {
+        case .small: return 0.9
+        case .standard: return 1
+        case .large: return 1.15
+        }
+    }
+}
+
+/// Everything you can customise, saved in UserDefaults. Views observe it, so
+/// changes show up in the notch straight away.
+final class AppSettings: ObservableObject {
+    static let shared = AppSettings()
+
+    private enum Key {
+        static let accentSource = "accentSource"
+        static let customAccent = "customAccent"
+        static let visualizer = "visualizer"
+        static let size = "notchScale"
+        static let roundness = "roundness"
+        static let albumGlow = "albumGlow"
+        static let headerLabel = "headerLabel"
+        static let showClock = "showClock"
+        static let use24HourClock = "use24HourClock"
+        static let showBatteryInHeader = "showBatteryInHeader"
+        static let animationSpeed = "animationSpeed"
+        static let showCompactMusic = "showCompactMusic"
+        static let songChangePopup = "songChangePopup"
+        static let openOnHover = "openOnHover"
+        static let hoverDelay = "hoverDelay"
+        static let haptics = "haptics"
+        static let quitOtherNotchApps = "quitOtherNotchApps"
+        static let chargingAlerts = "chargingAlerts"
+        static let lowBatteryAlerts = "lowBatteryAlerts"
+    }
+
+    private var defaults: UserDefaults { .standard }
+
+    // MARK: Look
+
+    @Published var accentSource: AccentSource { didSet { defaults.set(accentSource.rawValue, forKey: Key.accentSource) } }
+    @Published var customAccent: Color { didSet { defaults.set(Self.hex(from: customAccent), forKey: Key.customAccent) } }
+    @Published var visualizer: VisualizerStyle { didSet { defaults.set(visualizer.rawValue, forKey: Key.visualizer) } }
+    @Published var size: NotchScale { didSet { defaults.set(size.rawValue, forKey: Key.size) } }
+    /// Bottom corner radius of the open notch.
+    @Published var roundness: Double { didSet { defaults.set(roundness, forKey: Key.roundness) } }
+    @Published var albumGlow: Bool { didSet { defaults.set(albumGlow, forKey: Key.albumGlow) } }
+    /// Shown top left of the open notch when Spotify isn't open.
+    @Published var headerLabel: String { didSet { defaults.set(headerLabel, forKey: Key.headerLabel) } }
+    @Published var showClock: Bool { didSet { defaults.set(showClock, forKey: Key.showClock) } }
+    @Published var use24HourClock: Bool { didSet { defaults.set(use24HourClock, forKey: Key.use24HourClock) } }
+    @Published var showBatteryInHeader: Bool { didSet { defaults.set(showBatteryInHeader, forKey: Key.showBatteryInHeader) } }
+    @Published var animationSpeed: Double { didSet { defaults.set(animationSpeed, forKey: Key.animationSpeed) } }
+
+    // MARK: Music
+
+    @Published var showCompactMusic: Bool { didSet { defaults.set(showCompactMusic, forKey: Key.showCompactMusic) } }
+    @Published var songChangePopup: Bool { didSet { defaults.set(songChangePopup, forKey: Key.songChangePopup) } }
+
+    // MARK: Behaviour
+
+    @Published var openOnHover: Bool { didSet { defaults.set(openOnHover, forKey: Key.openOnHover) } }
+    /// Seconds the pointer must rest on the notch before it opens.
+    @Published var hoverDelay: Double { didSet { defaults.set(hoverDelay, forKey: Key.hoverDelay) } }
+    @Published var haptics: Bool { didSet { defaults.set(haptics, forKey: Key.haptics) } }
+    /// Quit boring.notch, Atoll and other notch apps so only Elevate uses the notch.
+    @Published var quitOtherNotchApps: Bool { didSet { defaults.set(quitOtherNotchApps, forKey: Key.quitOtherNotchApps) } }
+
+    // MARK: Alerts
+
+    @Published var chargingAlerts: Bool { didSet { defaults.set(chargingAlerts, forKey: Key.chargingAlerts) } }
+    @Published var lowBatteryAlerts: Bool { didSet { defaults.set(lowBatteryAlerts, forKey: Key.lowBatteryAlerts) } }
+
+    static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
+
+    private init() {
+        let d = UserDefaults.standard
+        accentSource = AccentSource(rawValue: d.string(forKey: Key.accentSource) ?? "") ?? .album
+        customAccent = d.string(forKey: Key.customAccent).flatMap(Self.color(fromHex:)) ?? Self.defaultAccent
+        visualizer = VisualizerStyle(rawValue: d.string(forKey: Key.visualizer) ?? "") ?? .bars
+        size = NotchScale(rawValue: d.string(forKey: Key.size) ?? "") ?? .standard
+        roundness = d.object(forKey: Key.roundness) as? Double ?? 32
+        albumGlow = d.object(forKey: Key.albumGlow) as? Bool ?? true
+        headerLabel = d.string(forKey: Key.headerLabel) ?? "Elevate"
+        showClock = d.object(forKey: Key.showClock) as? Bool ?? true
+        use24HourClock = d.object(forKey: Key.use24HourClock) as? Bool ?? false
+        showBatteryInHeader = d.object(forKey: Key.showBatteryInHeader) as? Bool ?? true
+        animationSpeed = d.object(forKey: Key.animationSpeed) as? Double ?? 1
+        showCompactMusic = d.object(forKey: Key.showCompactMusic) as? Bool ?? true
+        songChangePopup = d.object(forKey: Key.songChangePopup) as? Bool ?? true
+        openOnHover = d.object(forKey: Key.openOnHover) as? Bool ?? true
+        hoverDelay = d.object(forKey: Key.hoverDelay) as? Double ?? 0.25
+        haptics = d.object(forKey: Key.haptics) as? Bool ?? true
+        quitOtherNotchApps = d.object(forKey: Key.quitOtherNotchApps) as? Bool ?? true
+        chargingAlerts = d.object(forKey: Key.chargingAlerts) as? Bool ?? true
+        lowBatteryAlerts = d.object(forKey: Key.lowBatteryAlerts) as? Bool ?? true
+    }
+
+    func resetToDefaults() {
+        accentSource = .album
+        customAccent = Self.defaultAccent
+        visualizer = .bars
+        size = .standard
+        roundness = 32
+        albumGlow = true
+        headerLabel = "Elevate"
+        showClock = true
+        use24HourClock = false
+        showBatteryInHeader = true
+        animationSpeed = 1
+        showCompactMusic = true
+        songChangePopup = true
+        openOnHover = true
+        hoverDelay = 0.25
+        haptics = true
+        quitOtherNotchApps = true
+        chargingAlerts = true
+        lowBatteryAlerts = true
+    }
+
+    /// The colour used for bars, progress and glow.
+    func accent(album: NSColor) -> Color {
+        accentSource == .custom ? customAccent : Color(nsColor: album)
+    }
+
+    // MARK: Colour storage
+
+    static func hex(from color: Color) -> String {
+        let rgb = NSColor(color).usingColorSpace(.sRGB) ?? .white
+        func byte(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
+        return String(format: "%02X%02X%02X", byte(rgb.redComponent), byte(rgb.greenComponent), byte(rgb.blueComponent))
+    }
+
+    static func color(fromHex hex: String) -> Color? {
+        guard hex.count == 6, let value = Int(hex, radix: 16) else { return nil }
+        return Color(
+            .sRGB,
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255
+        )
+    }
+}
+
+enum Haptics {
+    @MainActor
+    static func tap() {
+        guard AppSettings.shared.haptics else { return }
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+    }
+}
+
+/// Runs `body` on the main actor, in the order calls were made, from any thread.
+func onMain(_ body: @escaping @MainActor () -> Void) {
+    DispatchQueue.main.async {
+        MainActor.assumeIsolated(body)
+    }
+}

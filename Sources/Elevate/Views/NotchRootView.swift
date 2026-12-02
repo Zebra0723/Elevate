@@ -4,6 +4,7 @@ import SwiftUI
 /// centre whose size, corners and content follow `NotchViewModel.mode`.
 struct NotchRootView: View {
     @ObservedObject var viewModel: NotchViewModel
+    @ObservedObject var settings = AppSettings.shared
     @Namespace private var namespace
 
     var body: some View {

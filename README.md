@@ -10,7 +10,16 @@ Paste this into Terminal. It quits Elevate if it's running, downloads the newest
 bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/claude/compassionate-hopper-knznkm/scripts/install-mac.sh)
 ```
 
-Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu has Open Notch, Open on Hover, Haptic Feedback, Launch at Login, Quit Other Notch Apps, Now Playing status, Copy Update Command and Quit.
+Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu has Open Notch, Customise… (⌘,), Now Playing status, Copy Update Command and Quit.
+
+## Customise
+
+Open it from the menu bar icon or the gear in the open notch. A live preview at the top shows the notch (open, music, new song, charging) as you change things.
+
+- Look: colour (match album art or your own), visualiser (bars, wave, off), open notch size, corner roundness, album glow, header text, clock (on/off, 24-hour), battery in header, animation speed
+- Music: music beside the camera, song change pop-up
+- Behaviour: open on hover and hover delay, haptics, quit other notch apps, launch at login
+- Alerts: charging and low battery pop-ups
 
 ## What works now
 
@@ -20,7 +29,7 @@ Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu ha
 - When a new song starts, the notch drops a little to show its title and artist, then tucks back.
 - Album art glides between the small, pop-up and open notch; the open notch glows softly in the album's colour.
 - Charging, unplugged, fully charged and low battery pop-ups.
-- Only one notch app at a time: the installer quits boring.notch, Atoll, NotchNook, Alcove, DynamicNotch, NotchDrop, MewNotch, NotchFree, Dynamic Lake, MediaMate and Notchmeister, and Elevate quits them whenever they start (switch off with Quit Other Notch Apps in the menu).
+- Only one notch app at a time: the installer quits boring.notch, Atoll, NotchNook, Alcove, DynamicNotch, NotchDrop, MewNotch, NotchFree, Dynamic Lake, MediaMate and Notchmeister, and Elevate quits them whenever they start (switch off in Customise).
 - Clock and date in the open notch, battery level in its header.
 - Macs without a notch (or external displays) get a black pill that appears only when needed.
 
@@ -42,4 +51,6 @@ Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu ha
 | `Services/NowPlayingService.swift` | Spotify's now playing state and controls |
 | `Services/BatteryService.swift` | Battery level and charging events |
 | `Services/NotchAppGuard.swift` | Quits other notch apps |
-| `Support/SnapshotRenderer.swift` | `Elevate --snapshot <dir>` renders every state to PNG |
+| `App/SettingsWindow.swift` | The Customise window and its live preview |
+| `Support/AppSettings.swift` | Every setting, saved in UserDefaults |
+| `Support/SnapshotRenderer.swift` | `Elevate --snapshot <dir>` renders every state (and Customise) to PNG |
