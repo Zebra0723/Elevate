@@ -16,6 +16,12 @@ enum Prefs {
         set { defaults.set(newValue, forKey: "hoverDelay") }
     }
 
+    /// Quit boring.notch, Atoll and other notch apps so only Elevate uses the notch.
+    static var quitOtherNotchApps: Bool {
+        get { defaults.object(forKey: "quitOtherNotchApps") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "quitOtherNotchApps") }
+    }
+
     static var haptics: Bool {
         get { defaults.object(forKey: "haptics") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "haptics") }

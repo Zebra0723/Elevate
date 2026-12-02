@@ -4,8 +4,7 @@ import SwiftUI
 /// centre whose size, corners and content follow `NotchViewModel.mode`.
 struct NotchRootView: View {
     @ObservedObject var viewModel: NotchViewModel
-
-    static let spring = Animation.spring(response: 0.42, dampingFraction: 0.8)
+    @Namespace private var namespace
 
     var body: some View {
         let size = viewModel.bodySize
@@ -16,13 +15,18 @@ struct NotchRootView: View {
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 Color.black
-                NotchContent(viewModel: viewModel, nowPlaying: viewModel.nowPlaying, battery: viewModel.battery)
-                    .padding(.horizontal, top)
+                NotchContent(
+                    viewModel: viewModel,
+                    nowPlaying: viewModel.nowPlaying,
+                    battery: viewModel.battery,
+                    namespace: namespace
+                )
+                .padding(.horizontal, top)
             }
             .frame(width: size.width + top * 2, height: size.height)
             .clipShape(shape)
             .contentShape(shape)
-            .shadow(color: Color.black.opacity(expanded ? 0.55 : 0), radius: 18, x: 0, y: 8)
+            .shadow(color: Color.black.opacity(expanded ? 0.6 : 0), radius: 24, x: 0, y: 10)
             .opacity(viewModel.isShapeVisible ? 1 : 0)
             .onTapGesture { viewModel.handleTap() }
 
@@ -31,8 +35,8 @@ struct NotchRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
-        .animation(Self.spring, value: viewModel.mode)
-        .animation(Self.spring, value: size)
+        .animation(viewModel.animation, value: viewModel.mode)
+        .animation(viewModel.animation, value: size)
     }
 }
 
@@ -41,6 +45,7 @@ struct NotchContent: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var nowPlaying: NowPlayingService
     @ObservedObject var battery: BatteryService
+    let namespace: Namespace.ID
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -48,19 +53,52 @@ struct NotchContent: View {
             case .idle, .peek:
                 Color.clear
             case .compact:
-                CompactMusicView(viewModel: viewModel, nowPlaying: nowPlaying)
-                    .transition(.opacity.combined(with: .scale(scale: 0.6)))
+                CompactMusicView(viewModel: viewModel, nowPlaying: nowPlaying, namespace: namespace)
+                    .transition(.notchContent)
             case .alert:
-                if let alert = viewModel.alert {
+                if case .nowPlaying(let title, let artist)? = viewModel.alert {
+                    TrackPopView(
+                        viewModel: viewModel,
+                        nowPlaying: nowPlaying,
+                        title: title,
+                        artist: artist,
+                        namespace: namespace
+                    )
+                    .transition(.notchContent)
+                } else if let alert = viewModel.alert {
                     AlertView(alert: alert, gap: viewModel.notchSize.width)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                        .transition(.notchContent)
                 }
             case .expanded:
-                ExpandedView(viewModel: viewModel, nowPlaying: nowPlaying, battery: battery)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
+                ExpandedView(viewModel: viewModel, nowPlaying: nowPlaying, battery: battery, namespace: namespace)
+                    .transition(.notchContent)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// Content fades in from a soft blur, slightly after the notch starts growing,
+/// and leaves quickly so it never spills while the notch shrinks.
+private struct BlurFade: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .blur(radius: active ? 10 : 0)
+            .scaleEffect(active ? 0.92 : 1, anchor: .top)
+            .opacity(active ? 0 : 1)
+    }
+}
+
+extension AnyTransition {
+    static var notchContent: AnyTransition {
+        .asymmetric(
+            insertion: .modifier(active: BlurFade(active: true), identity: BlurFade(active: false))
+                .animation(.spring(response: 0.38, dampingFraction: 0.86).delay(0.06)),
+            removal: .modifier(active: BlurFade(active: true), identity: BlurFade(active: false))
+                .animation(.easeIn(duration: 0.12))
+        )
     }
 }
 
@@ -85,5 +123,15 @@ struct CompactRow<Leading: View, Trailing: View>: View {
         }
         .padding(.horizontal, 10)
         .frame(maxHeight: .infinity)
+    }
+}
+
+/// Buttons shrink a little while pressed and spring back.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.85 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(.spring(response: 0.22, dampingFraction: 0.6), value: configuration.isPressed)
     }
 }

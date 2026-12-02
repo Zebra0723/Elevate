@@ -10,14 +10,17 @@ Paste this into Terminal. It quits Elevate if it's running, downloads the newest
 bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/claude/compassionate-hopper-knznkm/scripts/install-mac.sh)
 ```
 
-Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu has Open Notch, Open on Hover, Haptic Feedback, Launch at Login, Now Playing status, Copy Update Command and Quit.
+Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu has Open Notch, Open on Hover, Haptic Feedback, Launch at Login, Quit Other Notch Apps, Now Playing status, Copy Update Command and Quit.
 
 ## What works now
 
 - The notch sits exactly over the camera housing and is invisible until something happens.
 - Hover: the notch swells; rest on it (or click) and it drops open.
 - Music from Spotify (other apps are ignored): album art and bouncing bars either side of the camera, tinted with the album colour. Open it for big artwork, title, artist, a draggable progress bar and previous / play-pause / next. Click the artwork to bring Spotify to the front. Spotify shows even while it's paused and another app (a browser video, say) is playing.
+- When a new song starts, the notch drops a little to show its title and artist, then tucks back.
+- Album art glides between the small, pop-up and open notch; the open notch glows softly in the album's colour.
 - Charging, unplugged, fully charged and low battery pop-ups.
+- Only one notch app at a time: the installer quits boring.notch, Atoll, NotchNook, Alcove, DynamicNotch, NotchDrop, MewNotch, NotchFree, Dynamic Lake, MediaMate and Notchmeister, and Elevate quits them whenever they start (switch off with Quit Other Notch Apps in the menu).
 - Clock and date in the open notch, battery level in its header.
 - Macs without a notch (or external displays) get a black pill that appears only when needed.
 
@@ -38,4 +41,5 @@ Elevate lives in the menu bar (the capsule icon), with no Dock icon. The menu ha
 | `Views/` | Compact, alert and expanded content |
 | `Services/NowPlayingService.swift` | Spotify's now playing state and controls |
 | `Services/BatteryService.swift` | Battery level and charging events |
+| `Services/NotchAppGuard.swift` | Quits other notch apps |
 | `Support/SnapshotRenderer.swift` | `Elevate --snapshot <dir>` renders every state to PNG |

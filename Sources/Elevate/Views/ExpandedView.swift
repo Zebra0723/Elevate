@@ -5,15 +5,24 @@ struct ExpandedView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var nowPlaying: NowPlayingService
     @ObservedObject var battery: BatteryService
+    let namespace: Namespace.ID
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text("Elevate")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    if nowPlaying.isSpotifyRunning, let icon = nowPlaying.spotifyIcon {
+                        Image(nsImage: icon)
+                            .resizable()
+                            .frame(width: 16, height: 16)
+                        Text(nowPlaying.track?.isPlaying == true ? "Now Playing" : "Spotify")
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    } else {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("Elevate")
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    }
                 }
                 .foregroundStyle(Color.white.opacity(0.7))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -34,7 +43,7 @@ struct ExpandedView: View {
             .frame(height: viewModel.notchSize.height)
 
             HStack(alignment: .center, spacing: 18) {
-                NowPlayingPanel(nowPlaying: nowPlaying)
+                NowPlayingPanel(nowPlaying: nowPlaying, namespace: namespace)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ClockPanel()
                     .frame(width: 128)
@@ -43,17 +52,33 @@ struct ExpandedView: View {
             .padding(.bottom, 16)
             .frame(maxHeight: .infinity)
         }
+        .background(alignment: .bottomLeading) {
+            // A soft glow in the album's colour behind the artwork.
+            if nowPlaying.track != nil {
+                RadialGradient(
+                    colors: [Color(nsColor: nowPlaying.artworkColor).opacity(0.3), Color.clear],
+                    center: UnitPoint(x: 0.16, y: 0.62),
+                    startRadius: 0,
+                    endRadius: 260
+                )
+                .allowsHitTesting(false)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.6), value: nowPlaying.artworkColor)
     }
 }
 
 struct NowPlayingPanel: View {
     @ObservedObject var nowPlaying: NowPlayingService
+    let namespace: Namespace.ID
 
     var body: some View {
         if let track = nowPlaying.track {
             HStack(spacing: 14) {
-                ArtworkView(image: nowPlaying.artwork, size: 100, corner: 16)
-                    .shadow(color: Color(nsColor: nowPlaying.artworkColor).opacity(0.35), radius: 12, y: 4)
+                ArtworkView(image: nowPlaying.artwork, size: 100, corner: 18)
+                    .matchedGeometryEffect(id: "artwork", in: namespace)
+                    .shadow(color: Color(nsColor: nowPlaying.artworkColor).opacity(0.45), radius: 16, y: 6)
                     .onTapGesture { nowPlaying.openSpotify() }
                     .help("Open Spotify")
 
@@ -101,7 +126,7 @@ struct NowPlayingPanel: View {
                             .padding(.vertical, 5)
                             .background(Capsule().fill(Color(red: 0.114, green: 0.725, blue: 0.329)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableStyle())
                     .padding(.top, 4)
                 }
             }
@@ -198,7 +223,7 @@ struct ControlButton: View {
                 .background(Circle().fill(Color.white.opacity(hovering ? 0.14 : 0)))
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
     }

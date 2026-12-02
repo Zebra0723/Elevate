@@ -10,6 +10,18 @@ osascript -e 'quit app "Elevate"' >/dev/null 2>&1 || true
 sleep 1
 pkill -x Elevate >/dev/null 2>&1 || true
 
+# Only one app should draw on the notch: quit boring.notch, Atoll and friends.
+# (Elevate also quits them whenever they start; turn that off in its menu.)
+echo "Quitting other notch apps..."
+for NAME in "boringNotch" "boring.notch" "TheBoringNotch" "Atoll" "DynamicIsland" "NotchNook" \
+            "Alcove" "DynamicNotch" "NotchDrop" "MewNotch" "NotchFree" "Dynamic Lake" "DynamicLake" \
+            "MediaMate" "Notchmeister"; do
+  if pgrep -xi "$NAME" >/dev/null 2>&1; then
+    pkill -xi "$NAME" >/dev/null 2>&1 || true
+    echo "  quit $NAME"
+  fi
+done
+
 echo "Downloading Elevate..."
 curl -fL --progress-bar -o "$TMP/Elevate.zip" "$URL"
 

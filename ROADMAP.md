@@ -10,6 +10,8 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [x] States: idle, peek on hover, compact live activity, alert, expanded
 - [x] Spring animations, outward-curving top corners, trackpad haptic on open
 - [x] Menu bar icon, launch at login, one-line installer, CI builds and releases
+- [x] Quits other notch apps (installer and whenever they start)
+- [x] Album art glides between states, blur-in content, album-colour glow, pressable buttons
 - [ ] Stable code signature so macOS remembers permissions across updates (needed before any (P) feature)
 - [ ] Settings window (System Settings style) with export and import
 - [ ] Tabs in the open notch, with "open to" tab, tab rail option, two-finger swipe between tabs
@@ -28,7 +30,7 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [ ] Real audio-reactive visualiser (Core Audio process tap) (P)
 - [ ] Source picker (if you ever want more than Spotify) and per-app volume mixer
 - [ ] Minimal player mode, floating media controls
-- [ ] Track change pop-up
+- [x] Track change pop-up
 
 ## Live activities and HUDs
 - [x] Charging, unplugged, fully charged, low battery

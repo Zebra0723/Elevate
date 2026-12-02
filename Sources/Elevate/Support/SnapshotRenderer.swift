@@ -42,6 +42,10 @@ enum SnapshotRenderer {
                 nowPlaying.setPreview(track: track, artwork: artwork)
                 viewModel.applyPreview(music: true)
             }),
+            ("3b-song-change", {
+                nowPlaying.setPreview(track: track, artwork: artwork)
+                viewModel.applyPreview(alert: .nowPlaying(title: track.title, artist: track.artist), music: true)
+            }),
             ("4-alert-charging", {
                 viewModel.applyPreview(alert: .pluggedIn(percent: 82))
             }),

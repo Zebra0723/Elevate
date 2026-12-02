@@ -70,6 +70,8 @@ final class NowPlayingService: ObservableObject {
     @Published private(set) var artworkColor: NSColor = .white
     @Published private(set) var status: Status = .stopped
     @Published private(set) var isSpotifyRunning = false
+    /// Spotify's app icon, for the open notch's header.
+    @Published private(set) var spotifyIcon: NSImage?
 
     /// Called when the track or its playing state changes.
     var onTrackChange: (@MainActor (NowPlayingTrack?, NowPlayingTrack?) -> Void)?
@@ -193,6 +195,9 @@ final class NowPlayingService: ObservableObject {
     private func watchSpotify() {
         guard observers.isEmpty else { return }
         isSpotifyRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.spotifyID).isEmpty
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.spotifyID) {
+            spotifyIcon = NSWorkspace.shared.icon(forFile: url.path)
+        }
 
         let distributed = DistributedNotificationCenter.default()
         let playback = distributed.addObserver(
@@ -223,6 +228,9 @@ final class NowPlayingService: ObservableObject {
 
     private func spotifyLaunched(_ launched: Bool) {
         isSpotifyRunning = launched
+        if launched, spotifyIcon == nil, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.spotifyID) {
+            spotifyIcon = NSWorkspace.shared.icon(forFile: url.path)
+        }
         if launched {
             scheduleRefresh(after: 1)
         } else {
@@ -529,6 +537,11 @@ final class NowPlayingService: ObservableObject {
         self.artwork = artwork
         artworkColor = artwork?.vibrantAverageColor ?? .white
         isSpotifyRunning = track != nil
+        spotifyIcon = track == nil ? nil : NSImage(size: NSSize(width: 32, height: 32), flipped: false) { rect in
+            NSColor(srgbRed: 0.114, green: 0.725, blue: 0.329, alpha: 1).setFill()
+            NSBezierPath(ovalIn: rect).fill()
+            return true
+        }
         status = .running
     }
 }

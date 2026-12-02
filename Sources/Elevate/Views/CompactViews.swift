@@ -4,16 +4,64 @@ import SwiftUI
 struct CompactMusicView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var nowPlaying: NowPlayingService
+    let namespace: Namespace.ID
 
     var body: some View {
         CompactRow(gap: viewModel.notchSize.width) {
             ArtworkView(image: nowPlaying.artwork, size: max(16, viewModel.notchSize.height - 12), corner: 6)
+                .matchedGeometryEffect(id: "artwork", in: namespace)
         } trailing: {
             MusicBars(
                 isPlaying: nowPlaying.track?.isPlaying ?? false,
                 color: Color(nsColor: nowPlaying.artworkColor)
             )
             .frame(width: 20, height: 14)
+        }
+    }
+}
+
+/// A new song: bigger art on the left, title and artist under the camera.
+struct TrackPopView: View {
+    @ObservedObject var viewModel: NotchViewModel
+    @ObservedObject var nowPlaying: NowPlayingService
+    let title: String
+    let artist: String
+    let namespace: Namespace.ID
+
+    var body: some View {
+        let artSize = max(30, viewModel.bodySize.height - 22)
+        let side: CGFloat = 14 + artSize + 12
+
+        ZStack(alignment: .top) {
+            HStack(alignment: .center, spacing: 0) {
+                ArtworkView(image: nowPlaying.artwork, size: artSize, corner: 12)
+                    .matchedGeometryEffect(id: "artwork", in: namespace)
+                    .shadow(color: Color(nsColor: nowPlaying.artworkColor).opacity(0.4), radius: 8, y: 2)
+                Spacer(minLength: 0)
+                MusicBars(
+                    isPlaying: nowPlaying.track?.isPlaying ?? false,
+                    color: Color(nsColor: nowPlaying.artworkColor)
+                )
+                .frame(width: 20, height: 14)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxHeight: .infinity)
+
+            VStack(spacing: 1) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                if !artist.isEmpty {
+                    Text(artist)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.55))
+                }
+            }
+            .lineLimit(1)
+            .padding(.horizontal, side)
+            .frame(maxWidth: .infinity)
+            .frame(height: viewModel.bodySize.height - viewModel.notchSize.height)
+            .padding(.top, viewModel.notchSize.height - 2)
         }
     }
 }
@@ -50,6 +98,7 @@ struct AlertView: View {
         case .unplugged: return "On Battery"
         case .fullyCharged: return "Charged"
         case .lowBattery: return "Low Battery"
+        case .nowPlaying(let title, _): return title
         }
     }
 
@@ -59,13 +108,14 @@ struct AlertView: View {
         case .unplugged: return "powerplug"
         case .fullyCharged: return "checkmark.circle.fill"
         case .lowBattery: return "exclamationmark.triangle.fill"
+        case .nowPlaying: return "music.note"
         }
     }
 
     private var percent: Int {
         switch alert {
         case .pluggedIn(let value), .unplugged(let value), .lowBattery(let value): return value
-        case .fullyCharged: return 100
+        case .fullyCharged, .nowPlaying: return 100
         }
     }
 
@@ -81,6 +131,7 @@ struct AlertView: View {
         case .pluggedIn, .fullyCharged: return .green
         case .unplugged: return .white
         case .lowBattery: return .red
+        case .nowPlaying: return .white
         }
     }
 }
@@ -100,7 +151,7 @@ struct MusicBars: View {
                     let wave = abs(sin(t * (2.7 + i * 1.3) + i * 1.9)) * 0.65 + abs(sin(t * (1.1 + i * 0.7))) * 0.35
                     let level = isPlaying ? 0.25 + 0.75 * wave : 0.2
                     Capsule()
-                        .fill(color)
+                        .fill(LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .top, endPoint: .bottom))
                         .frame(width: 3, height: max(3, 14 * level))
                 }
             }
