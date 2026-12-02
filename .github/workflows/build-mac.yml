@@ -51,7 +51,9 @@ jobs:
       - name: Render notch snapshots
         continue-on-error: true
         timeout-minutes: 2
-        run: build/Elevate.app/Contents/MacOS/Elevate --snapshot "$PWD/snapshots"
+        run: |
+          build/Elevate.app/Contents/MacOS/Elevate --snapshot "$PWD/snapshots"
+          (cd snapshots && zip -q ../build/notch-snapshots.zip *.png)
 
       - uses: actions/upload-artifact@v4
         with:
@@ -70,7 +72,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest build/Elevate.zip \
+          ASSETS=(build/Elevate.zip)
+          [ -f build/notch-snapshots.zip ] && ASSETS+=(build/notch-snapshots.zip)
+          gh release create latest "${ASSETS[@]}" \
             --target "${{ github.sha }}" \
             --title "Elevate for Mac, version 0.1.${{ github.run_number }}" \
             --notes "Install or update: paste this into Terminal: bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/${{ github.ref_name }}/scripts/install-mac.sh)

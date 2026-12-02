@@ -109,6 +109,12 @@ struct ProgressScrubber: View {
 
     @State private var dragPosition: Double?
 
+    init(track: NowPlayingTrack, tint: Color, onSeek: @escaping (Double) -> Void) {
+        self.track = track
+        self.tint = tint
+        self.onSeek = onSeek
+    }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { context in
             let position = dragPosition ?? track.position(at: context.date)

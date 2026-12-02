@@ -280,7 +280,7 @@ final class NowPlayingService: ObservableObject {
         proc.standardError = FileHandle.nullDevice
         proc.terminationHandler = { [weak self] finished in
             onMain { [weak self] in
-                self?.oneShots.remove(finished)
+                _ = self?.oneShots.remove(finished)
             }
         }
         do {
