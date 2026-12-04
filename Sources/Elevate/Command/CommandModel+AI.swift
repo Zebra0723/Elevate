@@ -341,7 +341,7 @@ extension CommandModel {
         exchanges[index].answer = text
     }
 
-    private func complete(_ id: Int, answer: String? = nil, error: String?) {
+    private func complete(_ id: Int, answer: String? = nil, error: String? = nil) {
         guard let index = exchanges.firstIndex(where: { $0.id == id }) else { return }
         if let answer { exchanges[index].answer = answer }
         exchanges[index].error = error
