@@ -180,7 +180,7 @@ extension CommandModel {
                 subtitle: "Copies it and opens claude.ai: then press ⌘V",
                 icon: .symbol("sparkles", Color(red: 0.85, green: 0.47, blue: 0.34)),
                 kind: .web,
-                keywords: ["claude", "screenshot", "ask", "explain"]
+                keywords: ["claude", "screenshot", "ask"]
             ) { shots.askClaude(latest) },
         ]
     }

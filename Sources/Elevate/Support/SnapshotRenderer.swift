@@ -144,6 +144,9 @@ enum SnapshotRenderer {
 
         nowPlaying.setPreview(track: track, artwork: artwork)
         screenshots.setPreview(sampleShots)
+        // The tennis snapshots end on a bot that isn't connected; Elevate
+        // Command's checks want the sample picks back.
+        tennis.setPreview(sampleTennis)
         renderCommand(notch: viewModel, to: directory)
         renderSettingsWindow(to: directory)
     }
