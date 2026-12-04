@@ -9,10 +9,22 @@ enum CommandLayout {
     static let listPadding: CGFloat = 6
     static let footerHeight: CGFloat = 32
     static let corner: CGFloat = 18
+    /// "Selected in Notes: …" under the field.
+    static let bannerHeight: CGFloat = 30
+    /// Apple Intelligence's answers.
+    static let answerHeight: CGFloat = 300
 
     static func height(rows: Int) -> CGFloat {
         let list = rows > 0 ? 1 + CGFloat(rows) * rowHeight + listPadding * 2 : 0
         return fieldHeight + list + footerHeight
+    }
+
+    @MainActor
+    static func height(for model: CommandModel) -> CGFloat {
+        if model.inAnswerMode {
+            return fieldHeight + 1 + answerHeight + footerHeight
+        }
+        return height(rows: model.results.count) + (model.showsSelectionBanner ? bannerHeight : 0)
     }
 }
 
@@ -61,7 +73,7 @@ final class CommandController: NSObject, NSWindowDelegate {
         self.model = model
         super.init()
         model.onClose = { [weak self] in self?.hide() }
-        model.onResultsChange = { [weak self] rows in self?.fit(rows: rows) }
+        model.onLayoutChange = { [weak self] in self?.fit() }
     }
 
     var isVisible: Bool { panel?.isVisible == true }
@@ -71,9 +83,13 @@ final class CommandController: NSObject, NSWindowDelegate {
     }
 
     func show() {
+        // Read what's selected in the app in front before the panel takes
+        // the keyboard.
+        let settings = AppSettings.shared
+        let selected = settings.aiEnabled && settings.aiUsesSelection && !isVisible ? SelectedText.current() : nil
         let panel = self.panel ?? makePanel()
         self.panel = panel
-        model.prepare()
+        model.prepare(selected: selected)
         place(panel)
         panel.makeKeyAndOrderFront(nil)
         model.focus()
@@ -87,6 +103,13 @@ final class CommandController: NSObject, NSWindowDelegate {
     func hide() {
         stopKeyMonitor()
         panel?.orderOut(nil)
+        model.stopAnswering()
+    }
+
+    /// Opens straight into Apple Intelligence explaining a screenshot.
+    func explain(_ item: ScreenshotItem) {
+        show()
+        model.explainScreenshot(item)
     }
 
     // MARK: - Window
@@ -106,7 +129,7 @@ final class CommandController: NSObject, NSWindowDelegate {
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         guard let area = screen?.visibleFrame else { return }
         top = area.maxY - area.height * 0.2
-        let height = CommandLayout.height(rows: model.results.count)
+        let height = CommandLayout.height(for: model)
         let frame = NSRect(
             x: (area.midX - CommandLayout.width / 2).rounded(),
             y: (top - height).rounded(),
@@ -116,9 +139,9 @@ final class CommandController: NSObject, NSWindowDelegate {
         panel.setFrame(frame, display: true)
     }
 
-    private func fit(rows: Int) {
+    private func fit() {
         guard let panel, panel.isVisible else { return }
-        let height = CommandLayout.height(rows: rows)
+        let height = CommandLayout.height(for: model)
         guard abs(panel.frame.height - height) > 0.5 else { return }
         var frame = panel.frame
         frame.origin.y = (top - height).rounded()
@@ -137,8 +160,9 @@ final class CommandController: NSObject, NSWindowDelegate {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let code = event.keyCode
+            let flags = event.modifierFlags
             let window = event.window
-            let handled = MainActor.assumeIsolated { self?.handleKey(code, in: window) ?? false }
+            let handled = MainActor.assumeIsolated { self?.handleKey(code, flags: flags, in: window) ?? false }
             return handled ? nil : event
         }
     }
@@ -148,8 +172,11 @@ final class CommandController: NSObject, NSWindowDelegate {
         keyMonitor = nil
     }
 
-    private func handleKey(_ code: UInt16, in window: NSWindow?) -> Bool {
+    private func handleKey(_ code: UInt16, flags: NSEvent.ModifierFlags, in window: NSWindow?) -> Bool {
         guard let panel, window === panel else { return false }
+        if model.inAnswerMode {
+            return handleAnswerKey(code, flags: flags)
+        }
         switch code {
         case 125: // ↓
             model.move(1)
@@ -162,6 +189,30 @@ final class CommandController: NSObject, NSWindowDelegate {
                 hide()
             } else {
                 model.query = ""
+            }
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// ↩ asks a follow-up if one is typed, else copies the answer (or puts
+    /// it in place of the selection); esc clears, stops, then goes back.
+    private func handleAnswerKey(_ code: UInt16, flags: NSEvent.ModifierFlags) -> Bool {
+        switch code {
+        case 36, 76:
+            if model.query.trimmingCharacters(in: .whitespaces).isEmpty {
+                model.finishAnswer(commandHeld: flags.contains(.command))
+            } else {
+                model.askFollowUp()
+            }
+        case 53:
+            if !model.query.isEmpty {
+                model.query = ""
+            } else if model.answering {
+                model.stopAnswering()
+            } else {
+                model.leaveAnswerMode()
             }
         default:
             return false

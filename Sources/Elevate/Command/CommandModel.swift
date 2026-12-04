@@ -9,7 +9,7 @@ final class CommandModel: ObservableObject {
         didSet { if query != oldValue { update() } }
     }
     @Published private(set) var results: [CommandItem] = [] {
-        didSet { if results.count != oldValue.count { onResultsChange?(results.count) } }
+        didSet { if results.count != oldValue.count { onLayoutChange?() } }
     }
     @Published var selection = 0
     /// Bumped each time the panel opens, to put the cursor in the field.
@@ -20,13 +20,34 @@ final class CommandModel: ObservableObject {
 
     /// Asks the panel to close.
     var onClose: (@MainActor () -> Void)?
-    /// The number of rows changed, so the panel can fit them.
-    var onResultsChange: (@MainActor (Int) -> Void)?
+    /// The rows or the answer view came or went, so the panel can fit them.
+    var onLayoutChange: (@MainActor () -> Void)?
 
     static let maxRows = 8
 
-    private let notch: NotchViewModel
-    private let settings = AppSettings.shared
+    // MARK: Apple Intelligence (see CommandModel+AI.swift)
+
+    /// The questions and answers in the answer view; empty when searching.
+    @Published var exchanges: [AIExchange] = [] {
+        didSet { if exchanges.isEmpty != oldValue.isEmpty { onLayoutChange?() } }
+    }
+    @Published var answering = false
+    /// The text selected in the app in front when fn Space was pressed.
+    @Published var selectedText: SelectedText? {
+        didSet { if (selectedText == nil) != (oldValue == nil) { onLayoutChange?() } }
+    }
+    var chat: AIChat?
+    var warmChat: AIChat?
+    var aiTask: Task<Void, Never>?
+    /// The selection an answer can go in place of.
+    var replaceTarget: SelectedText?
+    /// Whether ↩ (rather than ⌘↩) puts the answer in place of the selection.
+    var answerReplaces = false
+    var queryBeforeAnswer = ""
+    var exchangeCounter = 0
+
+    let notch: NotchViewModel
+    let settings = AppSettings.shared
     private var apps: [AppIndex.App] = []
     private var appsScannedAt: Date?
     private var scanning = false
@@ -41,7 +62,10 @@ final class CommandModel: ObservableObject {
     // MARK: - Opening
 
     /// Fresh and empty each time it opens, with the app list kept current.
-    func prepare() {
+    /// `selected` is the text selected in the app in front, if any.
+    func prepare(selected: SelectedText? = nil) {
+        resetAnswers()
+        selectedText = offersAI ? selected : nil
         query = ""
         selection = 0
         lastPointer = NSEvent.mouseLocation
@@ -81,12 +105,12 @@ final class CommandModel: ObservableObject {
     // MARK: - Keys
 
     func move(_ delta: Int) {
-        guard !results.isEmpty else { return }
+        guard !inAnswerMode, !results.isEmpty else { return }
         selection = (selection + delta + results.count) % results.count
     }
 
     func runSelected() {
-        guard results.indices.contains(selection) else { return }
+        guard !inAnswerMode, results.indices.contains(selection) else { return }
         run(results[selection])
     }
 
@@ -109,13 +133,21 @@ final class CommandModel: ObservableObject {
 
     // MARK: - Results
 
-    private func update() {
+    func update() {
+        guard !inAnswerMode else {
+            results = []
+            return
+        }
         let text = query.trimmingCharacters(in: .whitespaces)
         results = text.isEmpty ? suggestions() : search(text)
         selection = 0
     }
 
     private func suggestions() -> [CommandItem] {
+        // With text selected, it's almost certainly for that.
+        if let selectedText, offersAI {
+            return Array(textActionItems(selectedText).filter { $0.id != "text.explain" }.prefix(Self.maxRows))
+        }
         let usage = UserDefaults.standard.dictionary(forKey: Self.usageKey) as? [String: Int] ?? [:]
         let everything = actions() + appItems()
         let favourites = everything
@@ -133,7 +165,10 @@ final class CommandModel: ObservableObject {
     private func search(_ text: String) -> [CommandItem] {
         let usage = UserDefaults.standard.dictionary(forKey: Self.usageKey) as? [String: Int] ?? [:]
         var matches: [(item: CommandItem, match: Double)] = []
-        for item in actions() + appItems() + orderItems() {
+        var pool = actions() + screenshotItems() + appItems() + orderItems()
+        if offersAI { pool += aiActionItems() }
+        if offersAI, let selectedText { pool = textActionItems(selectedText) + pool }
+        for item in pool {
             let match = Fuzzy.best(text, title: item.title, keywords: item.keywords)
             if match > 0 { matches.append((item, match)) }
         }
@@ -153,16 +188,33 @@ final class CommandModel: ObservableObject {
         if let value = Calculator.evaluate(text) {
             out.append(calculatorItem(value))
         }
+        // Apple Intelligence goes first for questions and for anything typed
+        // over selected text, and otherwise just above the web.
+        let ask = offersAI ? aiAskItem(text) : nil
+        let askFirst = selectedText != nil || Self.looksLikeQuestion(text)
+        if let ask, askFirst {
+            // Over selected text, a ready-made action that matches ("fix",
+            // "shorter") still beats asking in your own words.
+            if selectedText != nil {
+                out += scored.filter { $0.id.hasPrefix("text.") }.prefix(3)
+                scored.removeAll { $0.id.hasPrefix("text.") }
+            }
+            out.append(ask)
+            if AppleIntelligence.isAvailable { prewarm(for: selectedText != nil ? AIPrompts.writer : AIPrompts.assistant) }
+        }
+        let web = webItems(text)
+        let reserved = web.count + (ask != nil && !askFirst ? 1 : 0)
         // At most 4 orders, so apps and actions aren't pushed off.
         var orders = 0
-        for item in scored where out.count < Self.maxRows - 2 {
+        for item in scored where out.count < Self.maxRows - reserved {
             if item.kind == .order {
                 guard orders < 4 else { continue }
                 orders += 1
             }
             out.append(item)
         }
-        out.append(contentsOf: webItems(text))
+        if let ask, !askFirst { out.append(ask) }
+        out.append(contentsOf: web)
         return Array(out.prefix(Self.maxRows))
     }
 
@@ -385,6 +437,7 @@ final class CommandModel: ObservableObject {
     var appCount: Int { apps.count }
 
     func setPreviewQuery(_ text: String) {
+        if inAnswerMode { resetAnswers() }
         query = text
         update()
     }

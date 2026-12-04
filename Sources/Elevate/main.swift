@@ -67,6 +67,16 @@ MainActor.assumeIsolated {
         dispatchMain()
     }
 
+    // `Elevate --ai-report` checks Apple Intelligence: whether the model is
+    // here, reading text from an image, and a tiny question if it can.
+    if args.contains("--ai-report") {
+        Task { @MainActor in
+            print(await AIReport.live())
+            exit(0)
+        }
+        dispatchMain()
+    }
+
     // `Elevate --tennis-report` prints what Elevate sees of TennisTVBot.
     if args.contains("--tennis-report") {
         Task.detached {

@@ -51,13 +51,16 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 ## Productivity
 - [x] Screenshot catcher: new screenshots pop into the notch to drag into any app or copy; Screenshots tab
 - [x] Elevate Command (fn Space): apps, Elevate actions, orders, sums, web search and Ask Claude
+- [x] Apple Intelligence in fn Space: ask anything, follow-ups, knows your orders, music and tennis when relevant
+- [x] Selected text in any app: rewrite, fix, shorten, friendlier, professional, translate, summarise, reply, put back in place
+- [x] Screenshots: Copy Text (on-device OCR), Explain with Apple Intelligence, Ask Claude About It
 - [ ] File shelf: drop files on the notch, drag them out, AirDrop, Quick Look, convert
 - [ ] Clipboard history (tab and keyboard panel), skips password manager items
 - [ ] Timers with presets, naming, mirrored from the Clock app
 - [ ] Calendar (3 days, week, month) and reminders (P)
 - [ ] Terminal tab (SwiftTerm), pop-out window
 - [ ] Notes
-- [ ] AI screen assistant
+- [x] AI screen assistant (explain the latest screenshot)
 
 ## System
 - [ ] CPU, GPU, memory, network and disk stats

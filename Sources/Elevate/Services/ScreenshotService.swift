@@ -31,6 +31,8 @@ final class ScreenshotService: ObservableObject {
     @Published private(set) var justCopied: String?
 
     var onNewScreenshot: (@MainActor (ScreenshotItem) -> Void)?
+    /// Opens Elevate Command and explains the screenshot there.
+    var onExplain: (@MainActor (ScreenshotItem) -> Void)?
 
     nonisolated static let keep = 8
     nonisolated private static let imageTypes: Set<String> = ["png", "jpg", "jpeg", "heic", "tiff", "tif", "gif"]
@@ -179,6 +181,42 @@ final class ScreenshotService: ObservableObject {
         var objects: [NSPasteboardWriting] = [item.url as NSURL]
         if let image = NSImage(contentsOf: item.url) { objects.insert(image, at: 0) }
         board.writeObjects(objects)
+        flashCopied(item)
+    }
+
+    /// Copies the words in the screenshot, read on this Mac.
+    func copyText(_ item: ScreenshotItem) {
+        let url = item.url
+        Task { @MainActor [weak self] in
+            let text = await Task.detached(priority: .userInitiated) { ScreenText.read(url) }.value
+            guard let text else {
+                NSSound.beep()
+                return
+            }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            self?.flashCopied(item)
+        }
+    }
+
+    /// Copies it and opens claude.ai, ready to paste with ⌘V. Uses your
+    /// claude.ai account, so it costs nothing extra.
+    func askClaude(_ item: ScreenshotItem) {
+        copy(item)
+        if let url = URL(string: "https://claude.ai/new") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// Set by the app: explains a screenshot with Apple Intelligence in
+    /// Elevate Command.
+    var canExplain: Bool { onExplain != nil && AppleIntelligence.canOffer && AppSettings.shared.aiEnabled }
+
+    func explain(_ item: ScreenshotItem) {
+        onExplain?(item)
+    }
+
+    private func flashCopied(_ item: ScreenshotItem) {
         justCopied = item.id
         copiedTask?.cancel()
         copiedTask = Task { @MainActor [weak self] in

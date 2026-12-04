@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import ServiceManagement
 import SwiftUI
 
@@ -346,7 +347,18 @@ struct SettingsView: View {
                 } header: {
                     Text("Elevate Command")
                 } footer: {
-                    Text("Press the shortcut anywhere to open apps, run Elevate's actions, find an order by its number or customer, do sums like 12*7+3, or search the web and ask Claude. fn Space needs Accessibility permission so Elevate can spot those two keys; every other key goes straight through. ⌥ Space and the others need no permission. If the emoji picker opens too, set Keyboard → Press 🌐 key to → Do Nothing.")
+                    Text("Press the shortcut anywhere to open apps, run Elevate's actions, find an order by its number or customer, do sums like 12*7+3, ask Apple Intelligence, or search the web and ask Claude. fn Space needs Accessibility permission so Elevate can spot those two keys; every other key goes straight through. ⌥ Space and the others need no permission. If the emoji picker opens too, set Keyboard → Press 🌐 key to → Do Nothing.")
+                }
+
+                Section {
+                    AIStatusRow()
+                    Toggle("Ask Apple Intelligence from Elevate Command", isOn: $settings.aiEnabled)
+                    Toggle("Work on text I've selected", isOn: $settings.aiUsesSelection)
+                        .disabled(!settings.aiEnabled)
+                } header: {
+                    Text("Apple Intelligence")
+                } footer: {
+                    Text("Type a question into Elevate Command and press ↩, or select some text in any app first and press fn Space to rewrite, fix, shorten, translate or summarise it; ↩ puts the new text back. It's free and private: Apple's model runs on this Mac, works offline, and nothing is sent anywhere. Your orders, music and tennis picks are only given to it when a question is about them. It's smaller than Claude, so for hard questions use Ask Claude instead. Needs Apple Intelligence switched on in System Settings → Apple Intelligence & Siri.")
                 }
 
                 Section {
@@ -414,6 +426,29 @@ struct CommandStatusRow: View {
 
     private var isProblem: Bool {
         hotKey.state == .needsAccessibility || hotKey.state == .taken
+    }
+}
+
+/// "Ready, on this Mac", or how to switch Apple Intelligence on.
+struct AIStatusRow: View {
+    @State private var status = AppleIntelligence.status
+
+    var body: some View {
+        LabeledContent("Status") {
+            HStack(spacing: 10) {
+                Text(AppleIntelligence.statusText)
+                    .foregroundStyle(status == .available ? Color.secondary : Color.orange)
+                    .lineLimit(2)
+                if status == .notEnabled || status == .notReady {
+                    Button("Open Settings") { AppleIntelligence.openSettings() }
+                    Button("Check Again") { status = AppleIntelligence.status }
+                }
+            }
+        }
+        .onAppear { status = AppleIntelligence.status }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            status = AppleIntelligence.status
+        }
     }
 }
 

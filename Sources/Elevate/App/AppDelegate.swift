@@ -59,6 +59,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CommandHotKey.shared.onPress = { [weak command] in command?.toggle() }
         CommandHotKey.shared.apply(AppSettings.shared.commandShortcut)
         SettingsWindowController.shared.openCommand = { [weak command] in command?.show() }
+        // "Explain with Apple Intelligence" on a screenshot opens fn Space's
+        // answer view, once the menu it came from has closed.
+        screenshots.onExplain = { [weak command] item in
+            onMain { command?.explain(item) }
+        }
 
         setUpStatusItem()
     }

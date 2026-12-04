@@ -36,6 +36,14 @@ jobs:
           cmake --build vendor/mediaremote-adapter/build --config Release
           ls vendor/mediaremote-adapter/build
 
+      - name: Look at the Foundation Models API
+        continue-on-error: true
+        run: |
+          mkdir -p snapshots
+          IFACE=$(ls "$(xcrun --show-sdk-path)"/System/Library/Frameworks/FoundationModels.framework/Modules/FoundationModels.swiftmodule/*.swiftinterface 2>/dev/null | head -1)
+          echo "interface: $IFACE"
+          [ -n "$IFACE" ] && grep -nE "func streamResponse|func respond\(|struct Snapshot|ResponseStream|public var content|enum GenerationError|case [a-zA-Z]+\(|func prewarm|UnavailableReason|case appleIntelligenceNotEnabled|case modelNotReady|case deviceNotEligible" "$IFACE" | head -150 | tee snapshots/foundation-models-api.txt
+
       - name: Build Elevate.app
         run: scripts/bundle.sh "0.1.${{ github.run_number }}"
 
@@ -94,6 +102,18 @@ jobs:
             codesign --verify --deep --strict "$RUNNER_TEMP/Elevate.app" && echo "verify: ok"
           } 2>&1 | tee snapshots/signing-report.txt
           security delete-keychain "$KC" || true
+
+      - name: Check Apple Intelligence
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          APP=build/Elevate.app/Contents/MacOS/Elevate
+          mkdir -p snapshots
+          {
+            "$APP" --ai-report
+            echo "linking (FoundationModels should be weak, so macOS 14 and 15 still open the app):"
+            otool -l "$APP" | grep -B2 FoundationModels | grep -E "cmd|name" || echo "  not linked"
+          } 2>&1 | tee snapshots/ai-report.txt
 
       - name: Check the tennis report runs
         continue-on-error: true

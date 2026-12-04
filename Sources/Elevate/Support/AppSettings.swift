@@ -86,6 +86,8 @@ final class AppSettings: ObservableObject {
         static let screenshotsEnabled = "screenshotsEnabled"
         static let screenshotsTab = "screenshotsTab"
         static let commandShortcut = "commandShortcut"
+        static let aiEnabled = "aiEnabled"
+        static let aiUsesSelection = "aiUsesSelection"
     }
 
     private var defaults: UserDefaults { .standard }
@@ -161,6 +163,13 @@ final class AppSettings: ObservableObject {
     /// The keys that open Elevate Command, from anywhere.
     @Published var commandShortcut: CommandShortcut { didSet { defaults.set(commandShortcut.rawValue, forKey: Key.commandShortcut) } }
 
+    // MARK: Apple Intelligence
+
+    /// Ask, rewrite and explain in Elevate Command, on this Mac.
+    @Published var aiEnabled: Bool { didSet { defaults.set(aiEnabled, forKey: Key.aiEnabled) } }
+    /// Offer Rewrite, Fix, Summarise and so on for text selected in other apps.
+    @Published var aiUsesSelection: Bool { didSet { defaults.set(aiUsesSelection, forKey: Key.aiUsesSelection) } }
+
     static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
 
     private init() {
@@ -197,6 +206,8 @@ final class AppSettings: ObservableObject {
         screenshotsEnabled = d.object(forKey: Key.screenshotsEnabled) as? Bool ?? true
         screenshotsTab = d.object(forKey: Key.screenshotsTab) as? Bool ?? true
         commandShortcut = CommandShortcut(rawValue: d.string(forKey: Key.commandShortcut) ?? "") ?? .fnSpace
+        aiEnabled = d.object(forKey: Key.aiEnabled) as? Bool ?? true
+        aiUsesSelection = d.object(forKey: Key.aiUsesSelection) as? Bool ?? true
     }
 
     func resetToDefaults() {
@@ -232,6 +243,8 @@ final class AppSettings: ObservableObject {
         screenshotsEnabled = true
         screenshotsTab = true
         commandShortcut = .fnSpace
+        aiEnabled = true
+        aiUsesSelection = true
     }
 
     /// A price or total, or dots when money is hidden.

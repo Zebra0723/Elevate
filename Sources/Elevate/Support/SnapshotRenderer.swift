@@ -166,10 +166,41 @@ enum SnapshotRenderer {
                 report += "  [\(item.kind.rawValue)] \(item.title) — \(item.subtitle)\n"
             }
         }
+
+        // Apple Intelligence can't run here, so it's shown as ready, with
+        // answers written in for the snapshots.
+        AppleIntelligence.previewStatus = .available
+        defer { AppleIntelligence.previewStatus = nil }
+        report += "\n\n=== with Apple Intelligence ready ===\n"
+        for text in ["what's due this week?", "write a birthday message for my mum", "saf", "song", "explain", "screenshot"] {
+            model.setPreviewQuery(text)
+            report += "\n\"\(text)\":\n"
+            for item in model.results {
+                report += "  [\(item.kind.rawValue)] \(item.title) — \(item.subtitle)\n"
+            }
+        }
+        report += "\n=== with text selected in Messages ===\n"
+        let selection = SelectedText.preview("hey can u send me the files by tmrw, i need them for the meeting thx", app: "Messages")
+        for text in ["", "short", "translate", "make it sound nicer"] {
+            model.setPreviewSelection(selection)
+            model.setPreviewQuery(text)
+            report += "\n\"\(text)\":\n"
+            for item in model.results {
+                report += "  [\(item.kind.rawValue)] \(item.title) — \(item.subtitle)\n"
+            }
+        }
+        model.setPreviewSelection(nil)
         try? report.write(to: directory.appendingPathComponent("command-report.txt"), atomically: true, encoding: .utf8)
         print("command report: \(directory.appendingPathComponent("command-report.txt").path)")
 
-        let size = NSSize(width: CommandLayout.width + 160, height: CommandLayout.height(rows: CommandModel.maxRows) + 140)
+        let prompts = AIReport.ocrCheck() + "\n\n" + AIReport.prompts(notch: notch)
+        try? prompts.write(to: directory.appendingPathComponent("ai-prompts.txt"), atomically: true, encoding: .utf8)
+        print("ai prompts: \(directory.appendingPathComponent("ai-prompts.txt").path)")
+
+        let size = NSSize(
+            width: CommandLayout.width + 160,
+            height: CommandLayout.height(rows: CommandModel.maxRows) + CommandLayout.bannerHeight + 140
+        )
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless],
@@ -181,15 +212,38 @@ enum SnapshotRenderer {
         host.frame = NSRect(origin: .zero, size: size)
         window.contentView = host
 
-        let shots: [(String, String)] = [
-            ("13-command-empty", ""),
-            ("13b-command-apps", "saf"),
-            ("13c-command-orders", "clear"),
-            ("13d-command-calc", "12*7+3"),
-            ("13e-command-tennis", "tennis"),
+        let shots: [(String, () -> Void)] = [
+            ("13-command-empty", { model.setPreviewQuery("") }),
+            ("13b-command-apps", { model.setPreviewQuery("saf") }),
+            ("13c-command-orders", { model.setPreviewQuery("clear") }),
+            ("13d-command-calc", { model.setPreviewQuery("12*7+3") }),
+            ("13e-command-tennis", { model.setPreviewQuery("tennis") }),
+            ("14-ai-ask", { model.setPreviewQuery("what's due this week?") }),
+            ("14b-ai-answer", {
+                model.setPreviewAnswer([(
+                    question: "what's due this week?",
+                    answer: "Three orders are due to ship this week:\n\n- **CS-1042** for Maya Patel, Scarlet BDM-040, due Thursday\n- **CS-1045** for Ava Chen, Lime Green Clear, due Friday\n- **HK-207** for Sam Okafor, a TI-84 Plus, in progress\n\nNothing is overdue. Maya's is the most urgent, so start there."
+                )])
+            }),
+            ("14c-ai-selection", {
+                model.setPreviewSelection(selection)
+            }),
+            ("14d-ai-rewrite", {
+                model.setPreviewAnswer(
+                    [(question: "Make More Professional", answer: "Hi, could you please send me the files by tomorrow? I need them for the meeting. Thank you!")],
+                    replace: selection,
+                    replaces: true
+                )
+            }),
+            ("14e-ai-follow-ups", {
+                model.setPreviewAnswer([
+                    (question: "write a birthday message for my mum", answer: "Happy birthday, Mum! Thank you for always being there for me, for the advice I didn't know I needed and the laughs I always did. I hope today is as wonderful as you are. Love you lots!"),
+                    (question: "make it funnier", answer: "Happy birthday, Mum! Thanks for raising me so well that I turned out this brilliant. Clearly I get it from you. Have the best day, eat too much cake, and remember: you're not getting older, just more vintage. Love you!"),
+                ])
+            }),
         ]
-        for (name, text) in shots {
-            model.setPreviewQuery(text)
+        for (name, setUp) in shots {
+            setUp()
             host.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: Date().addingTimeInterval(0.3))
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
@@ -215,7 +269,7 @@ enum SnapshotRenderer {
 
     /// The Customise window, drawn through AppKit so its controls render.
     private static func renderSettingsWindow(to directory: URL) {
-        let size = NSSize(width: SettingsView.width, height: 3000)
+        let size = NSSize(width: SettingsView.width, height: 3300)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless],

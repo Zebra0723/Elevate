@@ -53,6 +53,13 @@ struct ScreenshotThumb: View {
             }
             .contextMenu {
                 Button("Copy") { shots.copy(item) }
+                Button("Copy Text") { shots.copyText(item) }
+                Divider()
+                if shots.canExplain {
+                    Button("Explain with Apple Intelligence") { shots.explain(item) }
+                }
+                Button("Ask Claude About It") { shots.askClaude(item) }
+                Divider()
                 Button("Open") { shots.open(item) }
                 Button("Show in Finder") { shots.reveal(item) }
                 Divider()

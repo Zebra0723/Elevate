@@ -9,11 +9,14 @@ struct CommandItem: Identifiable {
         case order = "Order"
         case calculator = "Calculator"
         case web = "Web"
+        case ai = "Apple Intelligence"
     }
 
     enum Icon {
         case app(URL)
         case symbol(String, Color)
+        /// A symbol on Apple Intelligence's colours.
+        case intelligence(String)
     }
 
     let id: String
@@ -36,6 +39,7 @@ struct CommandItem: Identifiable {
         case .order: return "Open in OrderTrack"
         case .calculator: return "Copy"
         case .web: return "Search"
+        case .ai: return "Ask"
         }
     }
 }

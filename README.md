@@ -26,6 +26,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Tennis bot: status, GitHub token, Tennis tab on or off, new picks and bot failure pop-ups
 - Screenshots: status, pop-ups on or off, Screenshots tab on or off
 - Elevate Command: shortcut (fn Space, ⌥ Space, ⌃ Space, ⌥⌘ Space or off), status, Try It
+- Apple Intelligence: status, ask from Elevate Command on or off, work on selected text on or off
 
 ## What works now
 
@@ -38,9 +39,9 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Charging, unplugged, fully charged and low battery pop-ups.
 - Only one notch app at a time: the installer quits boring.notch, Atoll, NotchNook, Alcove, DynamicNotch, NotchDrop, MewNotch, NotchFree, Dynamic Lake, MediaMate and Notchmeister, and Elevate quits them whenever they start (switch off in Customise).
 - Clock and date in the open notch, battery level in its header.
-- Screenshots: take one and it pops into the notch. Drag it straight into Messages, Discord, Mail or Finder, or click it to copy. The Screenshots tab keeps the last few (right-click for Open, Show in Finder, Move to Trash). Elevate watches the folder macOS saves screenshots to, so macOS asks once to let it see that folder (the Desktop by default). Tip: switch off Show Floating Thumbnail in ⇧⌘5 → Options and they pop up straight away instead of after a few seconds.
+- Screenshots: take one and it pops into the notch. Drag it straight into Messages, Discord, Mail or Finder, or click it to copy. The Screenshots tab keeps the last few (right-click for Copy Text, Explain with Apple Intelligence, Ask Claude About It, Open, Show in Finder, Move to Trash). Copy Text reads the words in the screenshot on your Mac, with Apple's Vision framework. Elevate watches the folder macOS saves screenshots to, so macOS asks once to let it see that folder (the Desktop by default). Tip: switch off Show Floating Thumbnail in ⇧⌘5 → Options and they pop up straight away instead of after a few seconds.
 - OrderTrack and TennisTVBot (see below).
-- Elevate Command (see below).
+- Elevate Command and Apple Intelligence (see below).
 - Macs without a notch (or external displays) get a black pill that appears only when needed.
 
 ## Elevate Command
@@ -51,11 +52,23 @@ Press **fn Space** anywhere and a search bar drops in, like Spotlight but yours:
 - Elevate's actions: Play / Pause, Next Song, Previous Song, Open the Notch, Orders, Run Tennis Bot, Tennis Bot, Screenshots, Copy Latest Screenshot, Sleep Display, Toggle Dark Mode, Customise Elevate.
 - Your orders: type an order number or a customer's name to find it.
 - Sums: "12*7+3", "2^10", "15% * 80", "(3 + 4) x 2". Return copies the answer.
+- Questions: ask Apple Intelligence (see below).
 - Anything else: search Google or ask Claude.
 
 ↑ ↓ move, Return runs, esc clears what you typed and then closes. Things you use most float to the top when it opens.
 
 fn can't be used by macOS's ordinary shortcut system, so for fn Space Elevate watches for those two keys, which needs Accessibility permission (macOS asks the first time; or System Settings → Privacy & Security → Accessibility → Elevate). It only reacts to fn Space and lets every other key straight through. Thanks to the local signing above, macOS remembers the permission across updates. If you'd rather not give it, pick ⌥ Space, ⌃ Space or ⌥⌘ Space in Customise, which need no permission. If the emoji picker opens as well, set System Settings → Keyboard → Press 🌐 key to → Do Nothing.
+
+## Apple Intelligence
+
+Apple's own on-device model, built into Elevate Command. It's free, private and works offline: it runs on your Mac and nothing is sent anywhere. It needs macOS 26 or later on an Apple silicon Mac, with Apple Intelligence switched on in System Settings → Apple Intelligence & Siri.
+
+- Ask anything: type a question into fn Space ("what's due this week?", "write a birthday message for my mum") and press Return. The answer writes itself out in the panel. Type a follow-up and press Return to carry on; press Return on its own to copy the answer, esc to go back.
+- It knows your stuff when it's relevant: ask about orders, money, a customer, the song that's playing or your tennis picks and Elevate hands it the facts from OrderTrack, Spotify and TennisTVBot (respecting Hide money amounts). Other questions get none of that.
+- Selected text, in any app: select some text, press fn Space, and pick Rewrite, Fix Spelling & Grammar, Make Shorter, Make Friendlier, Make More Professional, Translate to English, Summarise or Write a Reply, or type your own instruction ("make it funnier"). Return puts the new text in place of the selection (⌘Return copies it instead). This uses the Accessibility permission fn Space already has; apps that don't share their selection just get the normal search.
+- Ready-made: What's This Song About? (using the lyrics), Explain My Tennis Picks, Summarise My Orders and Explain Latest Screenshot (reads the screenshot, then explains it, handy for error messages). Right-click a screenshot in the notch for Explain with Apple Intelligence too.
+
+It's much smaller than Claude, so it's best at short writing jobs and quick questions. For anything hard, use Ask Claude (in fn Space, or Ask Claude About It on a screenshot, which copies it and opens claude.ai so you can paste it with ⌘V).
 
 ## OrderTrack in the notch
 
@@ -128,6 +141,11 @@ The token is kept in your login Keychain. If you're signed in to the GitHub CLI 
 | `Command/CommandSearch.swift` | Fuzzy matching, the calculator and the list of apps |
 | `Command/CommandPanel.swift` | The floating search panel and its keys |
 | `Command/CommandHotKey.swift` | fn Space (and the other shortcuts), anywhere in macOS |
+| `Command/CommandModel+AI.swift` | Apple Intelligence in Elevate Command: asking, follow-ups, selected text, replacing it |
+| `AI/AppleIntelligence.swift` | The on-device model (Foundation Models): status, chats, errors |
+| `AI/AIPrompts.swift` | What's sent to it: instructions, text actions, and the facts for orders, music and tennis |
+| `AI/ScreenText.swift` | Reads text from screenshots (Vision) and the selection in other apps (Accessibility) |
+| `AI/AIReport.swift` | `Elevate --ai-report` and the prompts report CI checks |
 | `Services/OrderTrackData.swift` | Reads OrderTrack's data and works out what its Home page shows |
 | `Services/OrderTrackService.swift` | Watches OrderTrack's data, new order and reminder pop-ups |
 | `Services/TennisBotData.swift` | Reads TennisTVBot's runs, picks, scout and accuracy from GitHub's replies |
