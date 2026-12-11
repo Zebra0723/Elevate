@@ -68,6 +68,7 @@ enum SampleTodos {
         ]
     }
 
+    @MainActor
     static func store() -> TodoStore {
         TodoStore.preview(items: items(), lists: lists())
     }
