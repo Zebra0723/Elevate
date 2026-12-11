@@ -187,28 +187,28 @@ struct TodoRowView: View {
     }
 
     private var priorityMenu: some View {
-        let item = self.item
+        let id = item.id
         let store = self.store
         return Menu("Priority") {
             ForEach(TodoPriority.allCases) { priority in
                 Button(priority == TodoPriority.none ? "None" : "\(priority.marks)  \(priority.label)") {
-                    Self.change(item.id, in: store) { $0.priority = priority }
+                    Self.change(id, in: store) { $0.priority = priority }
                 }
             }
         }
     }
 
     private var listMenu: some View {
-        let item = self.item
+        let id = item.id
         let store = self.store
         let lists = store.lists
         return Menu("List") {
             Button("No List") {
-                Self.change(item.id, in: store) { $0.listID = nil }
+                Self.change(id, in: store) { $0.listID = nil }
             }
             ForEach(lists) { list in
                 Button(list.name) {
-                    Self.change(item.id, in: store) { $0.listID = list.id }
+                    Self.change(id, in: store) { $0.listID = list.id }
                 }
             }
         }
@@ -235,25 +235,24 @@ struct TodoRowView: View {
     private func move(_ days: Int) {
         let calendar = Calendar.current
         let day = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: model.now))
+        let id = item.id
+        let store = self.store
         withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
-            store.move(item.id, toDay: day)
+            store.move(id, toDay: day)
         }
     }
 
     private func tick() {
+        let model = self.model
+        let id = item.id
         if item.isDone {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) { model.toggle(item) }
+            model.toggleAnimated(id)
             return
         }
         guard !ticking else { return }
         withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { ticking = true }
         Haptics.tap()
-        let item = self.item
-        let model = self.model
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(420))
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) { model.toggle(item) }
-        }
+        model.toggleSoon(id)
     }
 }
 

@@ -250,6 +250,21 @@ final class TodoViewModel: ObservableObject {
         }
     }
 
+    /// Ticks a to-do off once its tick has had a moment to show. Only the
+    /// id goes into the delayed task: capturing the whole to-do there made
+    /// the compiler hang.
+    func toggleSoon(_ id: UUID) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(420))
+            self?.toggleAnimated(id)
+        }
+    }
+
+    func toggleAnimated(_ id: UUID) {
+        guard let item = store.items.first(where: { $0.id == id }) else { return }
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) { toggle(item) }
+    }
+
     func undoToast() {
         guard let toast else { return }
         withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
