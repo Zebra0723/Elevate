@@ -44,6 +44,30 @@ jobs:
           echo "interface: $IFACE"
           [ -n "$IFACE" ] && grep -nE "func streamResponse|func respond\(|struct Snapshot|ResponseStream|public var content|enum GenerationError|case [a-zA-Z]+\(|func prewarm|UnavailableReason|case appleIntelligenceNotEnabled|case modelNotReady|case deviceNotEligible" "$IFACE" | head -150 | tee snapshots/foundation-models-api.txt
 
+      # Temporary: compiles one file at a time (debug, Apple Silicon only) and
+      # names any file the compiler gets stuck on.
+      - name: Find slow files
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          start=$(date +%s)
+          swift build -c debug --arch arm64 -Xswiftc -disable-batch-mode > "$RUNNER_TEMP/debug-build.log" 2>&1 &
+          pid=$!
+          for i in $(seq 1 48); do
+            sleep 5
+            kill -0 $pid 2>/dev/null || break
+          done
+          if kill -0 $pid 2>/dev/null; then
+            echo "::error::Debug build still going after 4 minutes. Files still compiling:"
+            for p in $(pgrep -f swift-frontend); do
+              echo "== $(ps -o etime= -p $p): $(ps -o args= -p $p | tr ' ' '\n' | grep -A1 -- '-primary-file' | grep '\.swift$' | xargs -n1 basename | tr '\n' ' ')"
+            done
+            pkill -P $pid || true
+            kill $pid || true
+            exit 1
+          fi
+          wait $pid && echo "debug build: ok in $(( $(date +%s) - start ))s" || { grep -E "error:" "$RUNNER_TEMP/debug-build.log" | head -20; exit 1; }
+
       - name: Build Elevate.app
         timeout-minutes: 20
         run: |
