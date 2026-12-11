@@ -147,48 +147,49 @@ struct TodoView: View {
         .padding(.bottom, 10)
     }
 
+    private var currentList: TodoList? {
+        if case .list(let id) = model.section { return store.list(id) }
+        return nil
+    }
+
     private var listsMenu: some View {
-        let current: TodoList? = {
-            if case .list(let id) = model.section { return store.list(id) }
-            return nil
-        }()
+        let current = currentList
         return Menu {
-            if store.lists.isEmpty {
-                Text("Type #name in a to-do to start a list")
-            }
-            ForEach(store.lists) { list in
-                Button {
-                    model.select(.list(list.id))
-                } label: {
-                    Text("\(list.name)  (\(model.count(.list(list.id))))")
-                }
-            }
-            if let current {
-                Divider()
-                Button("Delete “\(current.name)” List", role: .destructive) {
-                    store.deleteList(current.id)
-                    model.select(.today)
-                }
-            }
+            listsMenuItems(current)
         } label: {
-            HStack(spacing: 5) {
-                Circle()
-                    .fill(current.map { TodoPalette.list($0.colour) } ?? Color.white.opacity(0.4))
-                    .frame(width: 7, height: 7)
-                Text(current?.name ?? "Lists")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(current == nil ? 0.6 : 0.95))
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(Color.white.opacity(0.4))
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Capsule().fill(Color.white.opacity(current == nil ? 0.05 : 0.13)))
+            ListsMenuLabel(name: current?.name, colour: current.map { TodoPalette.list($0.colour) })
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+    }
+
+    @ViewBuilder
+    private func listsMenuItems(_ current: TodoList?) -> some View {
+        if store.lists.isEmpty {
+            Text("Type #name in a to-do to start a list")
+        }
+        ForEach(listChoices) { choice in
+            Button(choice.title) { model.select(.list(choice.id)) }
+        }
+        if let current {
+            Divider()
+            Button("Delete “\(current.name)” List", role: .destructive) { deleteList(current.id) }
+        }
+    }
+
+    private struct ListChoice: Identifiable {
+        let id: UUID
+        let title: String
+    }
+
+    private var listChoices: [ListChoice] {
+        store.lists.map { ListChoice(id: $0.id, title: "\($0.name)  (\(model.count(.list($0.id))))") }
+    }
+
+    private func deleteList(_ id: UUID) {
+        store.deleteList(id)
+        model.select(.today)
     }
 
     // MARK: - To-dos
@@ -343,256 +344,6 @@ struct TodoView: View {
     }
 }
 
-// MARK: - Rows
-
-/// One to-do: a circle to tick, the title, and when it's due.
-struct TodoRowView: View {
-    let item: TodoItem
-    @ObservedObject var model: TodoViewModel
-    let store: TodoStore
-    let expanded: Bool
-    let highlighted: Bool
-
-    @State private var hovering = false
-    @State private var ticking = false
-
-    private var done: Bool { item.isDone || ticking }
-    private var late: Bool { item.isOverdue(now: model.now) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                Button(action: tick) {
-                    TodoCheck(done: done, tint: checkTint)
-                }
-                .buttonStyle(.plain)
-                .help(item.isDone ? "Not done" : "Done")
-                VStack(alignment: .leading, spacing: 3) {
-                    if expanded {
-                        TextField("Title", text: titleBinding, axis: .vertical)
-                            .textFieldStyle(.plain)
-                            .font(.system(size: 14.5, weight: .semibold))
-                            .foregroundStyle(Color.white)
-                            .lineLimit(1...3)
-                            .onSubmit { model.toggleExpanded(item.id) }
-                    } else {
-                        Text(item.title)
-                            .font(.system(size: 14.5, weight: .medium))
-                            .strikethrough(done, color: Color.white.opacity(0.5))
-                            .foregroundStyle(Color.white.opacity(done ? 0.4 : 0.95))
-                            .lineLimit(2)
-                    }
-                    meta
-                }
-                .padding(.top, 1)
-                Spacer(minLength: 8)
-                trailing
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
-            .onTapGesture { model.toggleExpanded(item.id) }
-
-            if expanded {
-                TodoEditor(id: item.id, model: model, store: store)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(expanded ? 0.075 : hovering ? 0.045 : 0))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(model.accent.opacity(highlighted ? 0.7 : 0), lineWidth: 1.5)
-        }
-        .onHover { hovering = $0 }
-        .contextMenu { menu }
-    }
-
-    private var titleBinding: Binding<String> {
-        let id = item.id
-        let fallback = item.title
-        let store = self.store
-        return Binding(
-            get: { store.items.first(where: { $0.id == id })?.title ?? fallback },
-            set: { title in
-                guard var changed = store.items.first(where: { $0.id == id }) else { return }
-                changed.title = title
-                store.update(changed)
-            }
-        )
-    }
-
-    private var checkTint: Color {
-        if item.isDone || ticking { return TodoPalette.done }
-        return item.priority == .none ? Color.white.opacity(0.4) : item.priority.colour
-    }
-
-    /// When, how often, which list, steps, notes.
-    @ViewBuilder
-    private var meta: some View {
-        let list = store.list(item.listID)
-        let showList: Bool = {
-            if case .list = model.section { return false }
-            return list != nil
-        }()
-        let dueText = dueLabel
-        if dueText != nil || item.repeats != nil || showList || !item.subtasks.isEmpty || !item.notes.isEmpty {
-            HStack(spacing: 10) {
-                if let dueText {
-                    Label(dueText, systemImage: item.hasTime ? "clock" : "calendar")
-                        .foregroundStyle(late ? TodoPalette.late : Color.white.opacity(0.5))
-                }
-                if let rule = item.repeats {
-                    Label(rule.label, systemImage: "repeat")
-                        .labelStyle(.iconOnly)
-                        .help(rule.label)
-                }
-                if showList, let list {
-                    HStack(spacing: 4) {
-                        Circle().fill(TodoPalette.list(list.colour)).frame(width: 6, height: 6)
-                        Text(list.name)
-                    }
-                }
-                if !item.subtasks.isEmpty {
-                    Label("\(item.doneSubtasks)/\(item.subtasks.count)", systemImage: "checklist")
-                }
-                if !item.notes.isEmpty {
-                    Image(systemName: "note.text")
-                }
-            }
-            .font(.system(size: 11.5, weight: .medium))
-            .foregroundStyle(Color.white.opacity(0.45))
-            .labelStyle(TightLabel())
-            .lineLimit(1)
-        }
-    }
-
-    /// Today's page only needs the time (or how late it is).
-    private var dueLabel: String? {
-        guard let due = item.due else { return nil }
-        if item.isDone, let completed = item.completed {
-            return "Done " + TodoDates.label(completed, hasTime: true, now: model.now)
-        }
-        if model.section == .today {
-            if late {
-                return item.hasTime && Calendar.current.isDate(due, inSameDayAs: model.now)
-                    ? TodoDates.time(due)
-                    : TodoDates.label(due, hasTime: item.hasTime, now: model.now)
-            }
-            return item.hasTime ? TodoDates.time(due) : nil
-        }
-        if model.section == .upcoming {
-            return item.hasTime ? TodoDates.time(due) : nil
-        }
-        return TodoDates.label(due, hasTime: item.hasTime, now: model.now)
-    }
-
-    @ViewBuilder
-    private var trailing: some View {
-        if hovering && !item.isDone && !expanded {
-            HStack(spacing: 4) {
-                if model.section != .today {
-                    RowButton(symbol: "star.fill", help: "Do today") { move(0) }
-                }
-                RowButton(symbol: "arrow.turn.up.right", help: "Move to tomorrow") { move(1) }
-                RowButton(symbol: "trash", help: "Delete") { model.delete(item) }
-            }
-            .transition(.opacity)
-        } else if item.priority != .none && !done {
-            Text(item.priority.marks)
-                .font(.system(size: 13, weight: .heavy, design: .rounded))
-                .foregroundStyle(item.priority.colour)
-                .padding(.top, 2)
-        }
-    }
-
-    @ViewBuilder
-    private var menu: some View {
-        Button(item.isDone ? "Mark as Not Done" : "Mark as Done") { model.toggle(item) }
-        Divider()
-        Button("Today") { move(0) }
-        Button("Tomorrow") { move(1) }
-        Button("Next Week") { move(7) }
-        Button("No Date") { withAnimation { store.move(item.id, toDay: nil) } }
-        Divider()
-        Menu("Priority") {
-            ForEach(TodoPriority.allCases) { priority in
-                Button(priority == .none ? "None" : "\(priority.marks)  \(priority.label)") {
-                    var changed = item
-                    changed.priority = priority
-                    store.update(changed)
-                }
-            }
-        }
-        Menu("List") {
-            Button("No List") {
-                var changed = item
-                changed.listID = nil
-                store.update(changed)
-            }
-            ForEach(store.lists) { list in
-                Button(list.name) {
-                    var changed = item
-                    changed.listID = list.id
-                    store.update(changed)
-                }
-            }
-        }
-        Divider()
-        Button("Delete", role: .destructive) { model.delete(item) }
-    }
-
-    private func move(_ days: Int) {
-        let calendar = Calendar.current
-        let day = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: model.now))
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
-            store.move(item.id, toDay: day)
-        }
-    }
-
-    private func tick() {
-        if item.isDone {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) { model.toggle(item) }
-            return
-        }
-        guard !ticking else { return }
-        withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { ticking = true }
-        Haptics.tap()
-        let item = self.item
-        let model = self.model
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(420))
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) { model.toggle(item) }
-        }
-    }
-}
-
-/// The round tick box: an outline, or filled green with a tick.
-struct TodoCheck: View {
-    let done: Bool
-    let tint: Color
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .strokeBorder(tint, lineWidth: done ? 0 : 1.8)
-            Circle()
-                .fill(tint)
-                .scaleEffect(done ? 1 : 0.2)
-                .opacity(done ? 1 : 0)
-            Image(systemName: "checkmark")
-                .font(.system(size: 10.5, weight: .heavy))
-                .foregroundStyle(Color.white)
-                .scaleEffect(done ? 1 : 0.4)
-                .opacity(done ? 1 : 0)
-        }
-        .frame(width: 21, height: 21)
-        .contentShape(Circle().inset(by: -6))
-    }
-}
-
 /// How much of today is done.
 struct TodoRing: View {
     let done: Int
@@ -720,300 +471,25 @@ private struct ChipView: View {
     }
 }
 
-private struct RowButton: View {
-    let symbol: String
-    let help: String
-    let action: () -> Void
+/// The Lists button: the list being shown, or "Lists".
+private struct ListsMenuLabel: View {
+    let name: String?
+    let colour: Color?
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.7))
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(Color.white.opacity(0.09)))
-        }
-        .buttonStyle(.plain)
-        .help(help)
-    }
-}
-
-/// An icon and its text, close together.
-private struct TightLabel: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.icon
-            configuration.title
-        }
-    }
-}
-
-// MARK: - Editing
-
-/// Opens under a to-do: title, notes, when, priority, list, repeat, steps.
-struct TodoEditor: View {
-    let id: UUID
-    @ObservedObject var model: TodoViewModel
-    @ObservedObject var store: TodoStore
-
-    @State private var newStep = ""
-
-    private var item: TodoItem? { store.items.first { $0.id == id } }
-
-    var body: some View {
-        if let item {
-            VStack(alignment: .leading, spacing: 12) {
-                TextField("Notes", text: binding(\.notes, item), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color.white.opacity(0.75))
-                    .lineLimit(1...5)
-
-                field("When") {
-                    HStack(spacing: 5) {
-                        DayChoice(title: "Today", selected: isDay(item, 0)) { setDay(0) }
-                        DayChoice(title: "Tomorrow", selected: isDay(item, 1)) { setDay(1) }
-                        DayChoice(title: "Next Week", selected: false) { setDay(7) }
-                        DayChoice(title: "No Date", selected: item.due == nil) { store.move(id, toDay: nil) }
-                        if item.due != nil {
-                            DatePicker("", selection: dayBinding, displayedComponents: .date)
-                                .datePickerStyle(.field)
-                                .labelsHidden()
-                                .fixedSize()
-                        }
-                    }
-                }
-
-                field("Time") {
-                    HStack(spacing: 8) {
-                        Toggle("", isOn: hasTimeBinding)
-                            .toggleStyle(.switch)
-                            .controlSize(.mini)
-                            .labelsHidden()
-                        if item.hasTime {
-                            DatePicker("", selection: timeBinding, displayedComponents: .hourAndMinute)
-                                .datePickerStyle(.field)
-                                .labelsHidden()
-                                .fixedSize()
-                            Text("Elevate reminds you in the notch")
-                                .font(.system(size: 11))
-                                .foregroundStyle(Color.white.opacity(0.35))
-                        }
-                    }
-                }
-
-                field("Priority") {
-                    Picker("", selection: binding(\.priority, item)) {
-                        ForEach(TodoPriority.allCases) { priority in
-                            Text(priority == .none ? "None" : priority.marks).tag(priority)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 210)
-                }
-
-                HStack(spacing: 18) {
-                    field("List") {
-                        Picker("", selection: binding(\.listID, item)) {
-                            Text("None").tag(UUID?.none)
-                            ForEach(store.lists) { list in
-                                Text(list.name).tag(UUID?.some(list.id))
-                            }
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                    }
-                    field("Repeat", width: 50) {
-                        Picker("", selection: binding(\.repeats, item)) {
-                            Text("Never").tag(TodoRepeat?.none)
-                            ForEach(repeatChoices(item), id: \.self) { rule in
-                                Text(rule.label).tag(TodoRepeat?.some(rule))
-                            }
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                    }
-                }
-
-                steps(item)
-
-                HStack {
-                    Button {
-                        model.delete(item)
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(TodoPalette.late.opacity(0.9))
-                    Spacer()
-                    Button("Done") { model.toggleExpanded(id) }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(model.accent)
-                }
-            }
-            .padding(.leading, 45)
-            .padding(.trailing, 14)
-            .padding(.bottom, 14)
-        }
-    }
-
-    private func field<Content: View>(_ label: String, width: CGFloat = 64, @ViewBuilder _ content: () -> Content) -> some View {
-        HStack(spacing: 10) {
-            Text(label)
-                .font(.system(size: 11.5, weight: .semibold))
+        HStack(spacing: 5) {
+            Circle()
+                .fill(colour ?? Color.white.opacity(0.4))
+                .frame(width: 7, height: 7)
+            Text(name ?? "Lists")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(name == nil ? 0.6 : 0.95))
+            Image(systemName: "chevron.down")
+                .font(.system(size: 8, weight: .bold))
                 .foregroundStyle(Color.white.opacity(0.4))
-                .frame(width: width, alignment: .leading)
-            content()
         }
-    }
-
-    @ViewBuilder
-    private func steps(_ item: TodoItem) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            ForEach(item.subtasks) { step in
-                HStack(spacing: 9) {
-                    Button {
-                        store.toggleSubtask(step.id, in: id)
-                    } label: {
-                        Image(systemName: step.done ? "checkmark.square.fill" : "square")
-                            .font(.system(size: 13))
-                            .foregroundStyle(step.done ? TodoPalette.done : Color.white.opacity(0.45))
-                    }
-                    .buttonStyle(.plain)
-                    Text(step.title)
-                        .font(.system(size: 13))
-                        .strikethrough(step.done, color: Color.white.opacity(0.4))
-                        .foregroundStyle(Color.white.opacity(step.done ? 0.4 : 0.85))
-                    Spacer(minLength: 0)
-                    Button {
-                        var changed = item
-                        changed.subtasks.removeAll { $0.id == step.id }
-                        store.update(changed)
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(Color.white.opacity(0.3))
-                    }
-                    .buttonStyle(.plain)
-                    .help("Remove step")
-                }
-            }
-            HStack(spacing: 9) {
-                Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.white.opacity(0.4))
-                    .frame(width: 13)
-                TextField("Add a step", text: $newStep)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13))
-                    .onSubmit(addStep)
-            }
-        }
-    }
-
-    private func addStep() {
-        let title = newStep.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, var changed = item else { return }
-        changed.subtasks.append(TodoSubtask(title: title))
-        store.update(changed)
-        newStep = ""
-    }
-
-    // MARK: Bindings
-
-    /// Reads the saved to-do (or the last one seen, while it's going away).
-    private func binding<T>(_ key: WritableKeyPath<TodoItem, T>, _ fallback: TodoItem) -> Binding<T> {
-        Binding(
-            get: { (store.items.first(where: { $0.id == id }) ?? fallback)[keyPath: key] },
-            set: { value in
-                guard var changed = store.items.first(where: { $0.id == id }) else { return }
-                changed[keyPath: key] = value
-                store.update(changed)
-            }
-        )
-    }
-
-    private var dayBinding: Binding<Date> {
-        Binding(
-            get: { item?.due ?? model.now },
-            set: { day in store.move(id, toDay: day) }
-        )
-    }
-
-    private var timeBinding: Binding<Date> {
-        Binding(
-            get: { item?.due ?? model.now },
-            set: { time in
-                guard var changed = item else { return }
-                let calendar = Calendar.current
-                let day = changed.due ?? calendar.startOfDay(for: model.now)
-                let parts = calendar.dateComponents([.hour, .minute], from: time)
-                changed.due = calendar.date(bySettingHour: parts.hour ?? 9, minute: parts.minute ?? 0, second: 0, of: day)
-                changed.hasTime = true
-                store.update(changed)
-            }
-        )
-    }
-
-    private var hasTimeBinding: Binding<Bool> {
-        Binding(
-            get: { item?.hasTime ?? false },
-            set: { on in
-                guard var changed = item else { return }
-                let calendar = Calendar.current
-                let day = calendar.startOfDay(for: changed.due ?? model.now)
-                if on {
-                    // The next whole hour today, or 9 am on another day.
-                    let hour = calendar.isDate(day, inSameDayAs: model.now)
-                        ? min(calendar.component(.hour, from: model.now) + 1, 23)
-                        : 9
-                    changed.due = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)
-                    changed.hasTime = true
-                } else {
-                    changed.due = day
-                    changed.hasTime = false
-                }
-                store.update(changed)
-            }
-        )
-    }
-
-    private func isDay(_ item: TodoItem, _ offset: Int) -> Bool {
-        guard let due = item.due else { return false }
-        let calendar = Calendar.current
-        guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: model.now)) else { return false }
-        return calendar.isDate(due, inSameDayAs: day)
-    }
-
-    private func setDay(_ offset: Int) {
-        let calendar = Calendar.current
-        store.move(id, toDay: calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: model.now)))
-    }
-
-    private func repeatChoices(_ item: TodoItem) -> [TodoRepeat] {
-        var choices = TodoRepeat.presets
-        if let current = item.repeats, !choices.contains(current) { choices.append(current) }
-        return choices
-    }
-}
-
-private struct DayChoice: View {
-    let title: String
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(selected ? 0.95 : 0.6))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(Color.white.opacity(selected ? 0.18 : 0.07)))
-        }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(Color.white.opacity(name == nil ? 0.05 : 0.13)))
     }
 }

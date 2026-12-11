@@ -64,6 +64,7 @@ jobs:
             done
             pkill -P $pid || true
             kill $pid || true
+            pkill -f swift-frontend || true
             exit 1
           fi
           wait $pid && echo "debug build: ok in $(( $(date +%s) - start ))s" || { grep -E "error:" "$RUNNER_TEMP/debug-build.log" | head -20; exit 1; }
@@ -89,6 +90,7 @@ jobs:
             done
             pkill -P $pid || true
             kill $pid || true
+            pkill -f swift-frontend || true
             exit 1
           fi
           wait $pid
