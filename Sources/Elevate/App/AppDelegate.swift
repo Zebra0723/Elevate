@@ -65,11 +65,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             onMain { command?.explain(item) }
         }
 
+        // To-Do: opens itself when the Mac wakes; timed to-dos pop out of the notch.
+        let todos = TodoStore.shared
+        todos.onDue = { [weak viewModel] item, more in
+            viewModel?.remind(todo: item, more: more)
+        }
+        todos.start()
+        viewModel.onOpenTodo = { TodoController.shared.show(section: .today) }
+        TodoController.shared.watchForWake()
+        TodoController.shared.showIfJustStarted()
+        SettingsWindowController.shared.openTodo = { TodoController.shared.show(section: .today) }
+
         setUpStatusItem()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         nowPlaying?.stop()
+        TodoStore.shared.saveNow()
     }
 
     // MARK: - Menu bar icon
@@ -103,6 +115,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if CommandHotKey.shared.state == .needsAccessibility {
             menu.addItem(action("Allow \(shortcut.label) in Accessibility…", #selector(openAccessibility)))
         }
+        let todos = TodoStore.shared
+        let today = todos.count(.today)
+        menu.addItem(action(today == 0 ? "To-Do List" : "To-Do List (\(today) today)", #selector(openTodo)))
         menu.addItem(action("Customise…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(disabled("Now Playing: \(nowPlaying?.statusText ?? "Off")"))
@@ -141,6 +156,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openCommand() {
         command?.show()
+    }
+
+    @objc private func openTodo() {
+        TodoController.shared.show(section: .today)
     }
 
     @objc private func openAccessibility() {

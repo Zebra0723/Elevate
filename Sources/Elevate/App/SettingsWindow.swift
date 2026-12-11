@@ -16,6 +16,8 @@ final class SettingsWindowController {
     var screenshots: ScreenshotService?
     /// Opens Elevate Command, for "Try It".
     var openCommand: (@MainActor () -> Void)?
+    /// Opens the To-Do panel.
+    var openTodo: (@MainActor () -> Void)?
     private var window: NSWindow?
 
     func show() {
@@ -348,6 +350,24 @@ struct SettingsView: View {
                     Text("Elevate Command")
                 } footer: {
                     Text("Press the shortcut anywhere to open apps, run Elevate's actions, find an order by its number or customer, do sums like 12*7+3, ask Apple Intelligence, or search the web and ask Claude. fn Space needs Accessibility permission so Elevate can spot those two keys; every other key goes straight through. ⌥ Space and the others need no permission. If the emoji picker opens too, set Keyboard → Press 🌐 key to → Do Nothing.")
+                }
+
+                Section {
+                    Toggle("Open when my Mac wakes up", isOn: $settings.todoOnWake)
+                    Toggle("Remind me in the notch when a to-do is due", isOn: $settings.todoReminders)
+                    LabeledContent("To-dos") {
+                        HStack(spacing: 10) {
+                            Text(TodoStore.shared.count(.today) == 0 ? "Nothing due today" : "\(TodoStore.shared.count(.today)) due today")
+                                .foregroundStyle(.secondary)
+                            if let openTodo = SettingsWindowController.shared.openTodo {
+                                Button("Open To-Do") { openTodo() }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("To-Do")
+                } footer: {
+                    Text("Your to-do list opens by itself when you wake or unlock your Mac (not more than once every two minutes), and from the menu bar or Elevate Command (type “todo”). Add things in plain English: “call mum tomorrow 5pm”, “dentist 20 Dec 3:30pm”, “gym every weekday 7am”. Add ! !! or !!! for priority and #name for a list. To-dos with a time pop out of the notch when they're due. Saved on this Mac in Application Support/Elevate.")
                 }
 
                 Section {

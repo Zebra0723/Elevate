@@ -36,6 +36,14 @@ MainActor.assumeIsolated {
         exit(0)
     }
 
+    // `Elevate --todo-report --now <ISO date>` checks the to-do parser,
+    // repeats and saving; it exits 1 if anything doesn't match.
+    if args.contains("--todo-report") {
+        let report = TodoReport.text(now: now)
+        print(report.text)
+        exit(report.failed == 0 ? 0 : 1)
+    }
+
     // `Elevate --lyrics-report <artist> <title> [album] [seconds]` looks a
     // song up on LRCLIB and prints what was found (not the words).
     if let flag = args.firstIndex(of: "--lyrics-report") {

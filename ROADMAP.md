@@ -54,6 +54,9 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [x] Apple Intelligence in fn Space: ask anything, follow-ups, knows your orders, music and tennis when relevant
 - [x] Selected text in any app: rewrite, fix, shorten, friendlier, professional, translate, summarise, reply, put back in place
 - [x] Screenshots: Copy Text (on-device OCR), Explain with Apple Intelligence, Ask Claude About It
+- [x] To-Do list: opens when the Mac wakes, natural-language adding, Today / Upcoming / Anytime / Done / lists, repeats, steps, notch reminders, fn Space adding
+- [ ] To-Do: Plan My Day with Apple Intelligence, break a to-do into steps, suggestions from OrderTrack and the tennis bot
+- [ ] To-Do: sync with Apple Reminders
 - [ ] File shelf: drop files on the notch, drag them out, AirDrop, Quick Look, convert
 - [ ] Clipboard history (tab and keyboard panel), skips password manager items
 - [ ] Timers with presets, naming, mirrored from the Clock app

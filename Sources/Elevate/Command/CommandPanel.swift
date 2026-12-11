@@ -161,8 +161,11 @@ final class CommandController: NSObject, NSWindowDelegate {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let code = event.keyCode
             let flags = event.modifierFlags
+            let characters = event.charactersIgnoringModifiers
             let window = event.window
-            let handled = MainActor.assumeIsolated { self?.handleKey(code, flags: flags, in: window) ?? false }
+            let handled = MainActor.assumeIsolated {
+                self?.handleKey(code, flags: flags, characters: characters, in: window) ?? false
+            }
             return handled ? nil : event
         }
     }
@@ -172,8 +175,9 @@ final class CommandController: NSObject, NSWindowDelegate {
         keyMonitor = nil
     }
 
-    private func handleKey(_ code: UInt16, flags: NSEvent.ModifierFlags, in window: NSWindow?) -> Bool {
+    private func handleKey(_ code: UInt16, flags: NSEvent.ModifierFlags, characters: String?, in window: NSWindow?) -> Bool {
         guard let panel, window === panel else { return false }
+        if EditKeys.handle(flags: flags, characters: characters) { return true }
         if model.inAnswerMode {
             return handleAnswerKey(code, flags: flags)
         }

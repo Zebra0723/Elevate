@@ -10,6 +10,7 @@ struct CommandItem: Identifiable {
         case calculator = "Calculator"
         case web = "Web"
         case ai = "Apple Intelligence"
+        case todo = "To-Do"
     }
 
     enum Icon {
@@ -29,10 +30,13 @@ struct CommandItem: Identifiable {
     /// Whether to close Elevate Command after running it.
     var closes = true
     var score: Double = 0
+    /// Overrides what Return is called ("Add").
+    var customVerb: String?
     let run: @MainActor () -> Void
 
     /// What pressing Return does, for the footer.
     var verb: String {
+        if let customVerb { return customVerb }
         switch kind {
         case .app: return "Open"
         case .action: return "Run"
@@ -40,6 +44,7 @@ struct CommandItem: Identifiable {
         case .calculator: return "Copy"
         case .web: return "Search"
         case .ai: return "Ask"
+        case .todo: return "Open"
         }
     }
 }

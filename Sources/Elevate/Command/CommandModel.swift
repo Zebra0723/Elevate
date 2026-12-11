@@ -149,12 +149,12 @@ final class CommandModel: ObservableObject {
             return Array(textActionItems(selectedText).filter { $0.id != "text.explain" }.prefix(Self.maxRows))
         }
         let usage = UserDefaults.standard.dictionary(forKey: Self.usageKey) as? [String: Int] ?? [:]
-        let everything = actions() + appItems()
+        let everything = [todoActionItem()] + actions() + appItems()
         let favourites = everything
             .filter { (usage[$0.id] ?? 0) > 0 }
             .sorted { (usage[$0.id] ?? 0) > (usage[$1.id] ?? 0) }
             .prefix(4)
-        let picks = ["action.playPause", "action.orders", "action.runTennis", "action.screenshots", "action.customise"]
+        let picks = ["action.todo", "action.playPause", "action.orders", "action.runTennis", "action.screenshots", "action.customise"]
         var out = Array(favourites)
         for id in picks where !out.contains(where: { $0.id == id }) {
             if let item = everything.first(where: { $0.id == id }) { out.append(item) }
@@ -165,7 +165,7 @@ final class CommandModel: ObservableObject {
     private func search(_ text: String) -> [CommandItem] {
         let usage = UserDefaults.standard.dictionary(forKey: Self.usageKey) as? [String: Int] ?? [:]
         var matches: [(item: CommandItem, match: Double)] = []
-        var pool = actions() + screenshotItems() + appItems() + orderItems()
+        var pool = [todoActionItem()] + actions() + screenshotItems() + appItems() + orderItems() + todoSearchItems()
         if offersAI { pool += aiActionItems() }
         if offersAI, let selectedText { pool = textActionItems(selectedText) + pool }
         for item in pool {
@@ -179,7 +179,8 @@ final class CommandModel: ObservableObject {
         }
         var scored: [CommandItem] = matches.map { entry in
             var item = entry.item
-            item.score = entry.match + Double(min(usage[item.id] ?? 0, 10)) * 1.5 - (item.kind == .order ? 6 : 0)
+            item.score = entry.match + Double(min(usage[item.id] ?? 0, 10)) * 1.5
+                - (item.kind == .order ? 6 : 0) - (item.kind == .todo ? 4 : 0)
             return item
         }
         scored.sort { $0.score > $1.score }
@@ -188,6 +189,9 @@ final class CommandModel: ObservableObject {
         if let value = Calculator.evaluate(text) {
             out.append(calculatorItem(value))
         }
+        // "todo buy milk", or anything with a day or time in it.
+        let todo = selectedText == nil ? todoAddItem(text) : nil
+        if let todo, todo.first { out.append(todo.item) }
         // Apple Intelligence goes first for questions and for anything typed
         // over selected text, and otherwise just above the web.
         let ask = offersAI ? aiAskItem(text) : nil
@@ -203,16 +207,22 @@ final class CommandModel: ObservableObject {
             if AppleIntelligence.isAvailable { prewarm(for: selectedText != nil ? AIPrompts.writer : AIPrompts.assistant) }
         }
         let web = webItems(text)
-        let reserved = web.count + (ask != nil && !askFirst ? 1 : 0)
-        // At most 4 orders, so apps and actions aren't pushed off.
+        let reserved = web.count + (ask != nil && !askFirst ? 1 : 0) + (todo?.first == false ? 1 : 0)
+        // At most 4 orders and 3 to-dos, so apps and actions aren't pushed off.
         var orders = 0
+        var todos = 0
         for item in scored where out.count < Self.maxRows - reserved {
             if item.kind == .order {
                 guard orders < 4 else { continue }
                 orders += 1
             }
+            if item.kind == .todo {
+                guard todos < 3 else { continue }
+                todos += 1
+            }
             out.append(item)
         }
+        if let todo, !todo.first { out.append(todo.item) }
         if let ask, !askFirst { out.append(ask) }
         out.append(contentsOf: web)
         return Array(out.prefix(Self.maxRows))

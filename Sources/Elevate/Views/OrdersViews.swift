@@ -550,6 +550,8 @@ struct CardPopView: View {
             return ("tennisball.fill", TennisPalette.ball)
         case .tennisFailure:
             return ("exclamationmark.triangle.fill", OrdersPalette.bad)
+        case .todo(let todo):
+            return (todo.symbol, todo.colour)
         default:
             return ("shippingbox.fill", OrdersPalette.chameleon)
         }
@@ -592,6 +594,13 @@ struct CardPopView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(Capsule().fill(Color.white.opacity(0.14)))
+        case .todo(let todo) where todo.more > 0:
+            Text("+\(todo.more)")
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.white.opacity(0.75))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.white.opacity(0.14)))
         default:
             EmptyView()
         }
@@ -609,6 +618,8 @@ struct CardPopView: View {
             return "\(run.name) bot failed"
         case .screenshot:
             return "Screenshot saved"
+        case .todo(let todo):
+            return todo.title
         default:
             return ""
         }
@@ -628,6 +639,8 @@ struct CardPopView: View {
             return "Failed \(TennisBotData.ago(run.at)). Click to see the bots."
         case .screenshot:
             return "Drag it anywhere · click to copy"
+        case .todo(let todo):
+            return todo.subtitle
         default:
             return ""
         }

@@ -88,6 +88,8 @@ final class AppSettings: ObservableObject {
         static let commandShortcut = "commandShortcut"
         static let aiEnabled = "aiEnabled"
         static let aiUsesSelection = "aiUsesSelection"
+        static let todoOnWake = "todoOnWake"
+        static let todoReminders = "todoReminders"
     }
 
     private var defaults: UserDefaults { .standard }
@@ -170,6 +172,13 @@ final class AppSettings: ObservableObject {
     /// Offer Rewrite, Fix, Summarise and so on for text selected in other apps.
     @Published var aiUsesSelection: Bool { didSet { defaults.set(aiUsesSelection, forKey: Key.aiUsesSelection) } }
 
+    // MARK: To-Do
+
+    /// Open the To-Do panel when the Mac wakes or is unlocked.
+    @Published var todoOnWake: Bool { didSet { defaults.set(todoOnWake, forKey: Key.todoOnWake) } }
+    /// Pop up in the notch when a to-do with a time is due.
+    @Published var todoReminders: Bool { didSet { defaults.set(todoReminders, forKey: Key.todoReminders) } }
+
     static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
 
     private init() {
@@ -208,6 +217,8 @@ final class AppSettings: ObservableObject {
         commandShortcut = CommandShortcut(rawValue: d.string(forKey: Key.commandShortcut) ?? "") ?? .fnSpace
         aiEnabled = d.object(forKey: Key.aiEnabled) as? Bool ?? true
         aiUsesSelection = d.object(forKey: Key.aiUsesSelection) as? Bool ?? true
+        todoOnWake = d.object(forKey: Key.todoOnWake) as? Bool ?? true
+        todoReminders = d.object(forKey: Key.todoReminders) as? Bool ?? true
     }
 
     func resetToDefaults() {
@@ -245,6 +256,8 @@ final class AppSettings: ObservableObject {
         commandShortcut = .fnSpace
         aiEnabled = true
         aiUsesSelection = true
+        todoOnWake = true
+        todoReminders = true
     }
 
     /// A price or total, or dots when money is hidden.

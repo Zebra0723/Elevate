@@ -26,6 +26,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Tennis bot: status, GitHub token, Tennis tab on or off, new picks and bot failure pop-ups
 - Screenshots: status, pop-ups on or off, Screenshots tab on or off
 - Elevate Command: shortcut (fn Space, ⌥ Space, ⌃ Space, ⌥⌘ Space or off), status, Try It
+- To-Do: open when your Mac wakes up, notch reminders when a to-do is due, Open To-Do
 - Apple Intelligence: status, ask from Elevate Command on or off, work on selected text on or off
 
 ## What works now
@@ -41,7 +42,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Clock and date in the open notch, battery level in its header.
 - Screenshots: take one and it pops into the notch. Drag it straight into Messages, Discord, Mail or Finder, or click it to copy. The Screenshots tab keeps the last few (right-click for Copy Text, Explain with Apple Intelligence, Ask Claude About It, Open, Show in Finder, Move to Trash). Copy Text reads the words in the screenshot on your Mac, with Apple's Vision framework. Elevate watches the folder macOS saves screenshots to, so macOS asks once to let it see that folder (the Desktop by default). Tip: switch off Show Floating Thumbnail in ⇧⌘5 → Options and they pop up straight away instead of after a few seconds.
 - OrderTrack and TennisTVBot (see below).
-- Elevate Command and Apple Intelligence (see below).
+- Elevate Command, To-Do and Apple Intelligence (see below).
 - Macs without a notch (or external displays) get a black pill that appears only when needed.
 
 ## Elevate Command
@@ -52,12 +53,25 @@ Press **fn Space** anywhere and a search bar drops in, like Spotlight but yours:
 - Elevate's actions: Play / Pause, Next Song, Previous Song, Open the Notch, Orders, Run Tennis Bot, Tennis Bot, Screenshots, Copy Latest Screenshot, Sleep Display, Toggle Dark Mode, Customise Elevate.
 - Your orders: type an order number or a customer's name to find it.
 - Sums: "12*7+3", "2^10", "15% * 80", "(3 + 4) x 2". Return copies the answer.
+- To-dos: "todo buy milk", or anything with a day or time ("call mum tomorrow 5pm"), adds it without opening anything. Type part of a to-do's name to find it, or "to-do" to open the list.
 - Questions: ask Apple Intelligence (see below).
 - Anything else: search Google or ask Claude.
 
 ↑ ↓ move, Return runs, esc clears what you typed and then closes. Things you use most float to the top when it opens.
 
 fn can't be used by macOS's ordinary shortcut system, so for fn Space Elevate watches for those two keys, which needs Accessibility permission (macOS asks the first time; or System Settings → Privacy & Security → Accessibility → Elevate). It only reacts to fn Space and lets every other key straight through. Thanks to the local signing above, macOS remembers the permission across updates. If you'd rather not give it, pick ⌥ Space, ⌃ Space or ⌥⌘ Space in Customise, which need no permission. If the emoji picker opens as well, set System Settings → Keyboard → Press 🌐 key to → Do Nothing.
+
+## To-Do
+
+A to-do list that's there the moment you open your Mac: it shows up in the middle of the screen each time your Mac wakes or unlocks (at most once every 2 minutes), and when Elevate starts just after you log in. esc or clicking elsewhere puts it away. Open it any time from fn Space ("to-do"), the menu bar icon, or a to-do reminder in the notch.
+
+- Type it how you'd say it: "call mum tomorrow 5pm", "dentist 20 Dec 3:30pm #Health", "gym every weekday at 7am", "pay rent on the 1st every month !!", "check oven in 20 minutes". Chips under the field show what it understood (day, time, priority, list, repeat) before you press Return, and those words come out of the title. Dates are British: 20/12 is 20 December. "at 5" and "3:30" mean the afternoon; write "am" for mornings.
+- Priority: !, !! or !!! (or !high, p1). Lists: #anything makes or picks a list. Repeats: every day, every 2 weeks, every tuesday evening, every weekday, monthly…
+- Pages: Today (late ones first), Upcoming (by day), Anytime (no date), Done, and your lists. ⌘1 to ⌘4 switch pages, ⌘N jumps to the add field.
+- Tick a to-do off with a click (Undo appears for a few seconds). Ticking off a repeating one makes the next one. Hover for Today, Tomorrow and Delete; right-click for more; click a to-do to edit its notes, day, time, priority, list, repeat and steps.
+- When a to-do with a time comes due, the notch pops up with it (click to open the list).
+- Saved in ~/Library/Application Support/Elevate/Todos.json, written a moment after each change. A file that can't be read is kept aside rather than overwritten.
+- Switch the wake-up and reminders off in Customise → To-Do.
 
 ## Apple Intelligence
 
@@ -141,6 +155,12 @@ The token is kept in your login Keychain. If you're signed in to the GitHub CLI 
 | `Command/CommandSearch.swift` | Fuzzy matching, the calculator and the list of apps |
 | `Command/CommandPanel.swift` | The floating search panel and its keys |
 | `Command/CommandHotKey.swift` | fn Space (and the other shortcuts), anywhere in macOS |
+| `Command/CommandModel+Todo.swift` | To-dos in Elevate Command: open the list, find one, add one |
+| `Todo/TodoParser.swift` | Reads days, times, !priority, #lists and repeats out of what's typed |
+| `Todo/TodoStore.swift` | The to-dos: adding, ticking off, repeats, due reminders, saving |
+| `Todo/TodoView.swift` | The To-Do panel: greeting, add field, pages, rows, the editor |
+| `Todo/TodoPanel.swift` | The floating panel, its keys, and opening it when the Mac wakes |
+| `Support/TodoReport.swift` | `Elevate --todo-report`: CI's check of the parser, repeats and saving |
 | `Command/CommandModel+AI.swift` | Apple Intelligence in Elevate Command: asking, follow-ups, selected text, replacing it |
 | `AI/AppleIntelligence.swift` | The on-device model (Foundation Models): status, chats, errors |
 | `AI/AIPrompts.swift` | What's sent to it: instructions, text actions, and the facts for orders, music and tennis |

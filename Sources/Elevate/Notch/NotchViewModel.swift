@@ -32,6 +32,8 @@ enum NotchAlert: Equatable {
     case tennisFailure(TennisBotRun)
     /// A screenshot was just taken.
     case screenshot(ScreenshotItem)
+    /// A to-do with a time is due.
+    case todo(TodoAlert)
 
     var isNowPlaying: Bool {
         if case .nowPlaying = self { return true }
@@ -57,8 +59,13 @@ enum NotchAlert: Equatable {
         return false
     }
 
-    /// A card with an icon and two lines of text (orders, tennis, screenshots).
-    var isCard: Bool { isOrder || isTennis || isScreenshot }
+    var isTodo: Bool {
+        if case .todo = self { return true }
+        return false
+    }
+
+    /// A card with an icon and two lines of text (orders, tennis, screenshots, to-dos).
+    var isCard: Bool { isOrder || isTennis || isScreenshot || isTodo }
 
     /// Drops below the camera with a line of text, rather than staying level with it.
     var isTall: Bool { isNowPlaying || isCard }
@@ -95,6 +102,8 @@ final class NotchViewModel: ObservableObject {
     @Published var tab: NotchTab = .home
 
     private var settings: AppSettings { .shared }
+    /// Opens the To-Do panel, for a tap on a to-do reminder.
+    var onOpenTodo: (@MainActor () -> Void)?
 
     private var hoverTask: Task<Void, Never>?
     private var alertTask: Task<Void, Never>?
@@ -287,6 +296,12 @@ final class NotchViewModel: ObservableObject {
 
     func handleTap() {
         guard !isExpanded else { return }
+        if alert?.isTodo == true {
+            alertTask?.cancel()
+            alert = nil
+            onOpenTodo?()
+            return
+        }
         // Tapping an order or tennis pop-up opens straight to its tab.
         if alert?.isOrder == true, settings.ordersEnabled {
             tab = .orders
@@ -362,6 +377,39 @@ final class NotchViewModel: ObservableObject {
         guard !isExpanded, alert == nil, let first = items.first else { return false }
         show(.orderReminder(first, more: items.count - 1), for: 5)
         return true
+    }
+
+    /// A to-do with a time has come due: pops up even over the open notch.
+    func remind(todo item: TodoItem, more: Int) {
+        guard settings.todoReminders else { return }
+        if isExpanded { close() }
+        var parts: [String] = []
+        if let due = item.due { parts.append("Due " + TodoDates.time(due)) }
+        if more > 0 { parts.append("and \(more) more") }
+        parts.append("click to open")
+        show(.todo(TodoAlert(
+            id: item.id,
+            title: item.title,
+            subtitle: parts.joined(separator: " · "),
+            more: more,
+            symbol: more > 0 ? "bell.badge.fill" : "bell.fill",
+            colour: item.priority == .high ? TodoPalette.late : Color(red: 1.0, green: 0.62, blue: 0.16)
+        )), for: 9)
+        Haptics.tap()
+    }
+
+    /// "Added: Buy milk", after adding a to-do from Elevate Command.
+    func confirm(todo item: TodoItem) {
+        guard !isExpanded else { return }
+        let when = item.due.map { TodoDates.label($0, hasTime: item.hasTime) } ?? "Anytime"
+        show(.todo(TodoAlert(
+            id: item.id,
+            title: "Added: \(item.title)",
+            subtitle: "\(when) · click to see your to-dos",
+            more: 0,
+            symbol: "checkmark",
+            colour: TodoPalette.done
+        )), for: 3)
     }
 
     private func newPicks(_ picks: TennisPicks) {

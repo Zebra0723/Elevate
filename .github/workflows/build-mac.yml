@@ -72,6 +72,14 @@ jobs:
           "$APP" --orders-sample snapshots/ordertrack-sample.json --now 2026-12-02T10:00:00Z
           "$APP" --orders-report snapshots/ordertrack-sample.json --now 2026-12-02T10:00:00Z | tee snapshots/orders-report.txt
 
+      - name: Check the To-Do parser
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          mkdir -p snapshots
+          set -o pipefail
+          build/Elevate.app/Contents/MacOS/Elevate --todo-report --now 2026-12-10T14:00:00Z | tee snapshots/todo-report.txt
+
       - name: Check lyrics lookups
         continue-on-error: true
         timeout-minutes: 2

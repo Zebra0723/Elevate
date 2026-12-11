@@ -427,7 +427,7 @@ private struct AnswerBlock: View {
 }
 
 /// "↩ Open" in the footer.
-private struct KeyHint: View {
+struct KeyHint: View {
     let keys: String
     let label: String
 

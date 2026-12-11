@@ -7,6 +7,8 @@ import SwiftUI
 enum SnapshotRenderer {
     static func renderAll(to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Made-up to-dos for Elevate Command and the notch; never saved.
+        TodoStore.shared = SampleTodos.store()
 
         let artwork = SampleMusic.artwork()
         let track = SampleMusic.track()
@@ -126,6 +128,27 @@ enum SnapshotRenderer {
                 screenshots.setPreview([], status: .noAccess("Desktop"))
                 viewModel.applyPreview(hovering: true, expanded: true, tab: .screenshots)
             }),
+            ("16-notch-todo-reminder", {
+                screenshots.setPreview(sampleShots)
+                viewModel.applyPreview(alert: .todo(TodoAlert(
+                    id: UUID(),
+                    title: "Call mum",
+                    subtitle: "Due 5 pm · and 1 more · click to open",
+                    more: 1,
+                    symbol: "bell.badge.fill",
+                    colour: Color(red: 1.0, green: 0.62, blue: 0.16)
+                )), music: true)
+            }),
+            ("16b-notch-todo-added", {
+                viewModel.applyPreview(alert: .todo(TodoAlert(
+                    id: UUID(),
+                    title: "Added: Dentist",
+                    subtitle: "Friday 3:30 pm · click to see your to-dos",
+                    more: 0,
+                    symbol: "checkmark",
+                    colour: TodoPalette.done
+                )), music: true)
+            }),
         ]
 
         for (name, setUp) in states {
@@ -149,6 +172,7 @@ enum SnapshotRenderer {
         tennis.setPreview(sampleTennis)
         renderCommand(notch: viewModel, to: directory)
         renderSettingsWindow(to: directory)
+        renderTodo(to: directory)
     }
 
     /// Elevate Command over a wallpaper, drawn through AppKit so the search
@@ -161,6 +185,8 @@ enum SnapshotRenderer {
         let searches = [
             "", "saf", "term", "sys set", "clear", "maya", "hack", "tennis", "screenshot", "dark", "sleep",
             "12*7+3", "2^10", "(3 + 4) x 2", "15% * 80", "1,250 / 4", "-5+2", "10/0", "2024", "zzqqxx",
+            "todo", "to do", "todo buy milk", "call mum tomorrow 5pm", "dentist friday 3:30pm #Health",
+            "remind me to pay rent every month", "essay", "what's on tomorrow", "add",
         ]
         for text in searches {
             model.setPreviewQuery(text)
@@ -221,6 +247,7 @@ enum SnapshotRenderer {
             ("13c-command-orders", { model.setPreviewQuery("clear") }),
             ("13d-command-calc", { model.setPreviewQuery("12*7+3") }),
             ("13e-command-tennis", { model.setPreviewQuery("tennis") }),
+            ("13f-command-todo", { model.setPreviewQuery("call mum tomorrow 5pm") }),
             ("14-ai-ask", { model.setPreviewQuery("what's due this week?") }),
             ("14b-ai-answer", {
                 model.setPreviewAnswer([(
@@ -297,6 +324,99 @@ enum SnapshotRenderer {
         host.cacheDisplay(in: host.bounds, to: rep)
         if let png = rep.representation(using: .png, properties: [:]) {
             write(png, named: "9-settings", in: directory)
+        }
+    }
+}
+
+@MainActor
+extension SnapshotRenderer {
+    /// The To-Do panel on each page, drawn through AppKit so its fields render.
+    fileprivate static func renderTodo(to directory: URL) {
+        let store = SampleTodos.store()
+        let model = TodoViewModel(store: store)
+        model.fixedNow = SampleTodos.now
+        let empty = TodoStore.preview(items: [], lists: [])
+        let emptyModel = TodoViewModel(store: empty)
+        emptyModel.fixedNow = SampleTodos.now
+
+        let size = NSSize(width: TodoLayout.width + 120, height: TodoLayout.height + 100)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.appearance = NSAppearance(named: .darkAqua)
+
+        func reset() {
+            model.section = .today
+            model.draft = ""
+            model.expanded = nil
+            model.toast = nil
+            model.highlighted = nil
+        }
+        let essay = SampleTodos.essayID
+        let shots: [(String, TodoViewModel, TodoStore, () -> Void)] = [
+            ("15-todo-today", model, store, { reset() }),
+            ("15b-todo-adding", model, store, {
+                reset()
+                model.draft = "Call grandma sunday afternoon !! #Personal"
+            }),
+            ("15c-todo-upcoming", model, store, {
+                reset()
+                model.section = .upcoming
+            }),
+            ("15d-todo-editing", model, store, {
+                reset()
+                model.expanded = essay
+            }),
+            ("15e-todo-list", model, store, {
+                reset()
+                model.section = .list(SampleTodos.health.id)
+            }),
+            ("15f-todo-done", model, store, {
+                reset()
+                model.section = .done
+            }),
+            ("15g-todo-toast", model, store, {
+                reset()
+                model.toast = TodoToast(symbol: "checkmark.circle.fill", tint: TodoPalette.done, text: "Done: Post the returns parcel", undo: .untick(essay))
+            }),
+            ("15h-todo-empty", emptyModel, empty, {}),
+        ]
+        for (name, shotModel, shotStore, setUp) in shots {
+            setUp()
+            let host = NSHostingView(rootView: TodoSnapshotScene(model: shotModel, store: shotStore).frame(width: size.width, height: size.height))
+            host.frame = NSRect(origin: .zero, size: size)
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+                print("snapshot \(name): failed to render")
+                continue
+            }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            if let png = rep.representation(using: .png, properties: [:]) {
+                write(png, named: name, in: directory)
+            }
+        }
+    }
+}
+
+private struct TodoSnapshotScene: View {
+    @ObservedObject var model: TodoViewModel
+    @ObservedObject var store: TodoStore
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(red: 0.30, green: 0.36, blue: 0.58), Color(red: 0.80, green: 0.55, blue: 0.60)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            TodoView(model: model, store: store, glass: false)
+                .frame(height: TodoLayout.height)
+                .shadow(color: Color.black.opacity(0.35), radius: 24, y: 10)
         }
     }
 }
