@@ -69,6 +69,7 @@ enum TodoReport {
         Case(text: "Coffee with Jo tmrw 10am #work", title: "Coffee with Jo", due: "2026-12-11 10:00", list: "Work"),
     ]
 
+    @_optimize(none)
     static func text(now: Date) -> (text: String, failed: Int) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .current

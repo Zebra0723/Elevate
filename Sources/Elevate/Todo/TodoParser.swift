@@ -19,6 +19,9 @@ struct TodoParse: Equatable {
 /// it's typed, in British style (20/12 is 20 December). Everything it
 /// understands is taken out of the title.
 enum TodoParser {
+    // A long function full of closures; it's quick enough unoptimised and
+    // keeps release builds from spending ages on it.
+    @_optimize(none)
     static func parse(_ text: String, now: Date = Date(), calendar base: Calendar = .current) -> TodoParse {
         var calendar = base
         calendar.firstWeekday = 2 // weeks start on Monday

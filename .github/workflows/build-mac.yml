@@ -45,7 +45,29 @@ jobs:
           [ -n "$IFACE" ] && grep -nE "func streamResponse|func respond\(|struct Snapshot|ResponseStream|public var content|enum GenerationError|case [a-zA-Z]+\(|func prewarm|UnavailableReason|case appleIntelligenceNotEnabled|case modelNotReady|case deviceNotEligible" "$IFACE" | head -150 | tee snapshots/foundation-models-api.txt
 
       - name: Build Elevate.app
-        run: scripts/bundle.sh "0.1.${{ github.run_number }}"
+        timeout-minutes: 20
+        run: |
+          # Normally about 2 minutes. If the compiler gets stuck, show where
+          # instead of waiting for the job to time out.
+          scripts/bundle.sh "0.1.${{ github.run_number }}" &
+          pid=$!
+          for i in $(seq 1 72); do
+            sleep 10
+            kill -0 $pid 2>/dev/null || break
+          done
+          if kill -0 $pid 2>/dev/null; then
+            echo "::error::Still compiling after 12 minutes. Where the compiler is:"
+            for p in $(pgrep -f swift-frontend); do
+              echo "== swift-frontend $p, running for $(ps -o etime= -p $p) =="
+              ps -o args= -p $p | tr ' ' '\n' | grep -E 'apple-macos|-primary-file|\.swift$' | head -8 || true
+              sample $p 3 -file "$RUNNER_TEMP/sample-$p.txt" >/dev/null 2>&1 || true
+              grep -oE '(swift|llvm)::[A-Za-z_:<>]+' "$RUNNER_TEMP/sample-$p.txt" | sort | uniq -c | sort -rn | head -40 || true
+            done
+            pkill -P $pid || true
+            kill $pid || true
+            exit 1
+          fi
+          wait $pid
 
       - name: Check the Now Playing helper loads
         continue-on-error: true
