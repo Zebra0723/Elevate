@@ -196,7 +196,7 @@ extension CommandModel {
         return questionStarts.contains(String(first))
     }
 
-    private static let questionStarts: Set<String> = [
+    static let questionStarts: Set<String> = [
         "what", "what's", "whats", "why", "how", "who", "when", "where", "which", "is", "are", "can", "could",
         "should", "would", "will", "do", "does", "did", "write", "draft", "explain", "tell", "give", "summarise",
         "summarize", "translate", "help", "list", "suggest", "plan", "compare", "define", "describe", "ideas",

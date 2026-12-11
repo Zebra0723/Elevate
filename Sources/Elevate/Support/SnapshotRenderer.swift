@@ -187,6 +187,7 @@ enum SnapshotRenderer {
             "12*7+3", "2^10", "(3 + 4) x 2", "15% * 80", "1,250 / 4", "-5+2", "10/0", "2024", "zzqqxx",
             "todo", "to do", "todo buy milk", "call mum tomorrow 5pm", "dentist friday 3:30pm #Health",
             "remind me to pay rent every month", "essay", "what's on tomorrow", "add",
+            "do laundry tomorrow", "do i have anything tomorrow", "plan party next week",
         ]
         for text in searches {
             model.setPreviewQuery(text)
@@ -201,7 +202,10 @@ enum SnapshotRenderer {
         AppleIntelligence.previewStatus = .available
         defer { AppleIntelligence.previewStatus = nil }
         report += "\n\n=== with Apple Intelligence ready ===\n"
-        for text in ["what's due this week?", "write a birthday message for my mum", "saf", "song", "explain", "screenshot"] {
+        for text in [
+            "what's due this week?", "write a birthday message for my mum", "saf", "song", "explain", "screenshot",
+            "call mum tomorrow 5pm", "what's on tomorrow", "plan party next week",
+        ] {
             model.setPreviewQuery(text)
             report += "\n\"\(text)\":\n"
             for item in model.results {

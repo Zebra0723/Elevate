@@ -60,7 +60,7 @@ extension CommandModel {
         guard !trimmed.isEmpty else { return nil }
         var parse = TodoParser.parse(trimmed)
         let hasWhen = parse.due != nil || parse.repeats != nil
-        guard asked || (parse.understoodSomething && hasWhen) else { return nil }
+        guard asked || (hasWhen && !Self.isQuestionNotTodo(text)) else { return nil }
         // Nothing said about when: today, so it's there next time you look.
         if parse.due == nil { parse.due = Calendar.current.startOfDay(for: Date()) }
 
@@ -84,6 +84,23 @@ extension CommandModel {
             Haptics.tap()
             notch.confirm(todo: added)
         }
-        return (item, asked || !Self.looksLikeQuestion(text))
+        // Offered at all, it's what you meant: it goes first.
+        return (item, true)
+    }
+
+    /// "call mum tomorrow 5pm" and "plan party next week" are to-dos;
+    /// "what's on tomorrow?" and "write mum a message for friday" are for
+    /// Apple Intelligence. (Unlike `looksLikeQuestion`, length doesn't count.)
+    static func isQuestionNotTodo(_ text: String) -> Bool {
+        let lower = text.lowercased().trimmingCharacters(in: .whitespaces)
+        if lower.hasSuffix("?") { return true }
+        let words = lower.split(separator: " ").map(String.init)
+        guard let first = words.first, words.count >= 2 else { return false }
+        // "do laundry tomorrow" is a to-do; "do I have anything tomorrow" isn't.
+        if ["do", "does", "did"].contains(first) {
+            return ["i", "you", "we", "they", "he", "she", "it"].contains(words[1])
+        }
+        if ["plan", "list"].contains(first) { return false }
+        return questionStarts.contains(first)
     }
 }
