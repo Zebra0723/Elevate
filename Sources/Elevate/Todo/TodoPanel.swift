@@ -52,6 +52,7 @@ final class TodoController: NSObject, NSWindowDelegate {
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var lastAutoShow: Date?
     private var pendingShow: Task<Void, Never>?
+    private var retakes = 0
 
     var isVisible: Bool { panel?.isVisible == true }
 
@@ -64,6 +65,7 @@ final class TodoController: NSObject, NSWindowDelegate {
         self.panel = panel
         model.prepare(section: section)
         if !panel.isVisible { place(panel) }
+        retakes = 0
         panel.makeKeyAndOrderFront(nil)
         model.focus()
         DispatchQueue.main.async { [weak self] in
@@ -99,7 +101,7 @@ final class TodoController: NSObject, NSWindowDelegate {
         }))
         let distributed = DistributedNotificationCenter.default()
         observers.append((distributed, distributed.addObserver(forName: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.woke(after: 0.4) }
+            MainActor.assumeIsolated { self?.woke(after: 0.4, unlocked: true) }
         }))
     }
 
@@ -109,7 +111,7 @@ final class TodoController: NSObject, NSWindowDelegate {
         woke(after: 2)
     }
 
-    private func woke(after delay: Double) {
+    private func woke(after delay: Double, unlocked: Bool = false) {
         guard AppSettings.shared.todoOnWake else { return }
         pendingShow?.cancel()
         pendingShow = Task { @MainActor [weak self] in
@@ -117,8 +119,16 @@ final class TodoController: NSObject, NSWindowDelegate {
             guard let self, !Task.isCancelled else { return }
             // Still on the lock screen: wait for the unlock instead.
             guard !Self.screenIsLocked else { return }
-            if let last = self.lastAutoShow, Date().timeIntervalSince(last) < 120 { return }
-            guard !self.isVisible else { return }
+            if self.isVisible {
+                // Already up from before the lock: take the keyboard back.
+                self.panel?.makeKeyAndOrderFront(nil)
+                self.model.focus()
+                return
+            }
+            // Unlocking always counts; waking the screen again soon after
+            // putting the list away doesn't.
+            let cooldown: TimeInterval = unlocked ? 20 : 120
+            if let last = self.lastAutoShow, Date().timeIntervalSince(last) < cooldown { return }
             self.lastAutoShow = Date()
             self.show(section: .today)
         }
@@ -156,9 +166,30 @@ final class TodoController: NSObject, NSWindowDelegate {
         panel.setFrame(frame, display: true)
     }
 
-    /// Clicking anywhere else puts it away, like Spotlight.
+    /// Clicking anywhere else puts it away, like Spotlight. Locking, or
+    /// the login window finishing an unlock, only borrows the keyboard, so
+    /// then it stays up and takes it back.
     func windowDidResignKey(_ notification: Notification) {
+        if Self.screenIsLocked || NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.loginwindow" {
+            retakeKey()
+            return
+        }
         hide()
+    }
+
+    private func retakeKey() {
+        guard retakes < 20 else { return }
+        retakes += 1
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, let panel = self.panel, panel.isVisible, !panel.isKeyWindow else { return }
+            if Self.screenIsLocked || NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.loginwindow" {
+                self.retakeKey()
+                return
+            }
+            panel.makeKeyAndOrderFront(nil)
+            self.model.focus()
+        }
     }
 
     // MARK: - Keys
