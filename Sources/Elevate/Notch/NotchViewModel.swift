@@ -34,6 +34,8 @@ enum NotchAlert: Equatable {
     case screenshot(ScreenshotItem)
     /// A to-do with a time is due.
     case todo(TodoAlert)
+    /// Headphones connected, disconnected or running low.
+    case headphones(HeadphonesAlert)
 
     var isNowPlaying: Bool {
         if case .nowPlaying = self { return true }
@@ -64,11 +66,16 @@ enum NotchAlert: Equatable {
         return false
     }
 
+    var isHeadphones: Bool {
+        if case .headphones = self { return true }
+        return false
+    }
+
     /// A card with an icon and two lines of text (orders, tennis, screenshots, to-dos).
     var isCard: Bool { isOrder || isTennis || isScreenshot || isTodo }
 
     /// Drops below the camera with a line of text, rather than staying level with it.
-    var isTall: Bool { isNowPlaying || isCard }
+    var isTall: Bool { isNowPlaying || isCard || isHeadphones }
 }
 
 /// The pages of the open notch.
@@ -218,6 +225,9 @@ final class NotchViewModel: ObservableObject {
                 ? CGSize(width: width + 14, height: notch.height + 4)
                 : CGSize(width: width, height: notch.height)
         case .alert:
+            if alert?.isHeadphones == true {
+                return CGSize(width: max(notch.width + 2 * 124, 430), height: notch.height + 86)
+            }
             if alert?.isCard == true {
                 return CGSize(width: max(notch.width + 2 * 112, 410), height: notch.height + 42)
             }
@@ -247,7 +257,9 @@ final class NotchViewModel: ObservableObject {
         case .idle: return 10
         case .peek: return 13
         case .compact: return showsLyricStrip ? 18 : 13
-        case .alert: return alert?.isTall == true ? 22 : 13
+        case .alert:
+            if alert?.isHeadphones == true { return 30 }
+            return alert?.isTall == true ? 22 : 13
         case .expanded: return CGFloat(settings.roundness)
         }
     }
@@ -296,6 +308,12 @@ final class NotchViewModel: ObservableObject {
 
     func handleTap() {
         guard !isExpanded else { return }
+        // The headphones card just goes away, like on iPhone.
+        if alert?.isHeadphones == true {
+            alertTask?.cancel()
+            alert = nil
+            return
+        }
         if alert?.isTodo == true {
             alertTask?.cancel()
             alert = nil
@@ -410,6 +428,66 @@ final class NotchViewModel: ObservableObject {
             symbol: "checkmark",
             colour: TodoPalette.done
         )), for: 3)
+    }
+
+    // MARK: - Headphones
+
+    /// Headphones just connected: the AirPods-style card.
+    func headphonesConnected(_ device: HeadphonesDevice) {
+        guard settings.headphonesPopups else { return }
+        if isExpanded { close() }
+        show(.headphones(HeadphonesAlert(
+            address: device.address,
+            name: device.name,
+            battery: device.battery,
+            kind: .connected
+        )), for: 5)
+        Haptics.tap()
+    }
+
+    /// The battery was read after connecting: fills the ring in on the card.
+    func headphonesBattery(_ device: HeadphonesDevice) {
+        guard case .headphones(var info)? = alert, info.address == device.address else { return }
+        info.battery = device.battery
+        let updated = NotchAlert.headphones(info)
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+            alert = updated
+        }
+    }
+
+    func headphonesDisconnected(_ device: HeadphonesDevice) {
+        guard settings.headphonesPopups, settings.headphonesDisconnect, !isExpanded else { return }
+        show(.headphones(HeadphonesAlert(
+            address: device.address,
+            name: device.name,
+            battery: nil,
+            kind: .disconnected
+        )), for: 2.8)
+    }
+
+    func headphonesLow(_ device: HeadphonesDevice) {
+        guard settings.headphonesPopups, settings.headphonesLowBattery else { return }
+        if isExpanded { close() }
+        show(.headphones(HeadphonesAlert(
+            address: device.address,
+            name: device.name,
+            battery: device.battery,
+            kind: .lowBattery
+        )), for: 5)
+        Haptics.tap()
+    }
+
+    /// For the Test button: the real headphones if some are connected.
+    func testHeadphones(_ device: HeadphonesDevice?) {
+        if isExpanded { close() }
+        let device = device ?? HeadphonesDevice(address: "test", name: "Bose QC Headphones", battery: 80)
+        show(.headphones(HeadphonesAlert(
+            address: device.address,
+            name: device.name,
+            battery: device.battery,
+            kind: .connected
+        )), for: 5)
+        Haptics.tap()
     }
 
     private func newPicks(_ picks: TennisPicks) {

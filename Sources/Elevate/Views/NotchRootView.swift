@@ -61,7 +61,10 @@ struct NotchContent: View {
                 CompactMusicView(viewModel: viewModel, nowPlaying: nowPlaying, namespace: namespace)
                     .transition(.notchContent)
             case .alert:
-                if case .nowPlaying(let title, let artist)? = viewModel.alert {
+                if case .headphones(let info)? = viewModel.alert {
+                    HeadphonesPopView(viewModel: viewModel, info: info)
+                        .transition(.notchContent)
+                } else if case .nowPlaying(let title, let artist)? = viewModel.alert {
                     TrackPopView(
                         viewModel: viewModel,
                         nowPlaying: nowPlaying,

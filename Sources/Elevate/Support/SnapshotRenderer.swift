@@ -7,6 +7,7 @@ import SwiftUI
 enum SnapshotRenderer {
     static func renderAll(to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        HeadphonesMotion.still = true
         // Made-up to-dos for Elevate Command and the notch; never saved.
         TodoStore.shared = SampleTodos.store()
 
@@ -139,6 +140,26 @@ enum SnapshotRenderer {
                     colour: Color(red: 1.0, green: 0.62, blue: 0.16)
                 )), music: true)
             }),
+            ("17-headphones-connected", {
+                viewModel.applyPreview(alert: .headphones(HeadphonesAlert(
+                    address: "sample", name: "Bose QC Headphones", battery: 80, kind: .connected
+                )), music: true)
+            }),
+            ("17b-headphones-low", {
+                viewModel.applyPreview(alert: .headphones(HeadphonesAlert(
+                    address: "sample", name: "Bose QC Headphones", battery: 10, kind: .lowBattery
+                )), music: true)
+            }),
+            ("17c-headphones-disconnected", {
+                viewModel.applyPreview(alert: .headphones(HeadphonesAlert(
+                    address: "sample", name: "Bose QC Headphones", battery: nil, kind: .disconnected
+                )), music: true)
+            }),
+            ("17d-headphones-no-battery-yet", {
+                viewModel.applyPreview(alert: .headphones(HeadphonesAlert(
+                    address: "sample", name: "Bose QC Headphones", battery: nil, kind: .connected
+                )), music: true)
+            }),
             ("16b-notch-todo-added", {
                 viewModel.applyPreview(alert: .todo(TodoAlert(
                     id: UUID(),
@@ -173,6 +194,7 @@ enum SnapshotRenderer {
         renderCommand(notch: viewModel, to: directory)
         renderSettingsWindow(to: directory)
         renderTodo(to: directory)
+        renderHeadphones(to: directory)
     }
 
     /// Elevate Command over a wallpaper, drawn through AppKit so the search
@@ -303,7 +325,7 @@ enum SnapshotRenderer {
 
     /// The Customise window, drawn through AppKit so its controls render.
     private static func renderSettingsWindow(to directory: URL) {
-        let size = NSSize(width: SettingsView.width, height: 3300)
+        let size = NSSize(width: SettingsView.width, height: 3650)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless],
@@ -458,5 +480,40 @@ private struct SnapshotScene: View {
             NotchRootView(viewModel: viewModel)
         }
         .frame(width: NotchController.canvasSize.width, height: NotchController.canvasSize.height)
+    }
+}
+
+@MainActor
+extension SnapshotRenderer {
+    /// The drawn headphones turning round, in every colour, so the 3D can be
+    /// checked: one row per colour, one column per angle.
+    fileprivate static func renderHeadphones(to directory: URL) {
+        let angles: [Double] = [-36, 0, 45, 90, 135, 180, 225, 300]
+        let sheet = VStack(spacing: 6) {
+            ForEach(HeadphonesFinish.allCases) { finish in
+                HStack(spacing: 6) {
+                    Text(finish.label)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.7))
+                        .frame(width: 80, alignment: .leading)
+                    ForEach(angles, id: \.self) { angle in
+                        HeadphonesArt(finish: finish, angle: angle)
+                            .frame(width: 110, height: 110)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(Color.black)
+        let renderer = ImageRenderer(content: sheet)
+        renderer.scale = 2
+        guard let image = renderer.nsImage,
+              let tiff = image.tiffRepresentation,
+              let bitmap = NSBitmapImageRep(data: tiff),
+              let png = bitmap.representation(using: .png, properties: [:]) else {
+            print("snapshot 17e-headphones-turntable: failed to render")
+            return
+        }
+        write(png, named: "17e-headphones-turntable", in: directory)
     }
 }

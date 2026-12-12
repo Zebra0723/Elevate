@@ -90,6 +90,10 @@ final class AppSettings: ObservableObject {
         static let aiUsesSelection = "aiUsesSelection"
         static let todoOnWake = "todoOnWake"
         static let todoReminders = "todoReminders"
+        static let headphonesPopups = "headphonesPopups"
+        static let headphonesDisconnect = "headphonesDisconnect"
+        static let headphonesLowBattery = "headphonesLowBattery"
+        static let headphonesFinish = "headphonesFinish"
     }
 
     private var defaults: UserDefaults { .standard }
@@ -179,6 +183,17 @@ final class AppSettings: ObservableObject {
     /// Pop up in the notch when a to-do with a time is due.
     @Published var todoReminders: Bool { didSet { defaults.set(todoReminders, forKey: Key.todoReminders) } }
 
+    // MARK: Headphones
+
+    /// The AirPods-style card when Bluetooth headphones connect.
+    @Published var headphonesPopups: Bool { didSet { defaults.set(headphonesPopups, forKey: Key.headphonesPopups) } }
+    /// A short card when they disconnect.
+    @Published var headphonesDisconnect: Bool { didSet { defaults.set(headphonesDisconnect, forKey: Key.headphonesDisconnect) } }
+    /// A card when their battery reaches 20% and 10%.
+    @Published var headphonesLowBattery: Bool { didSet { defaults.set(headphonesLowBattery, forKey: Key.headphonesLowBattery) } }
+    /// The colour the headphones are drawn in.
+    @Published var headphonesFinish: HeadphonesFinish { didSet { defaults.set(headphonesFinish.rawValue, forKey: Key.headphonesFinish) } }
+
     static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
 
     private init() {
@@ -219,6 +234,10 @@ final class AppSettings: ObservableObject {
         aiUsesSelection = d.object(forKey: Key.aiUsesSelection) as? Bool ?? true
         todoOnWake = d.object(forKey: Key.todoOnWake) as? Bool ?? true
         todoReminders = d.object(forKey: Key.todoReminders) as? Bool ?? true
+        headphonesPopups = d.object(forKey: Key.headphonesPopups) as? Bool ?? true
+        headphonesDisconnect = d.object(forKey: Key.headphonesDisconnect) as? Bool ?? true
+        headphonesLowBattery = d.object(forKey: Key.headphonesLowBattery) as? Bool ?? true
+        headphonesFinish = HeadphonesFinish(rawValue: d.string(forKey: Key.headphonesFinish) ?? "") ?? .black
     }
 
     func resetToDefaults() {
@@ -258,6 +277,10 @@ final class AppSettings: ObservableObject {
         aiUsesSelection = true
         todoOnWake = true
         todoReminders = true
+        headphonesPopups = true
+        headphonesDisconnect = true
+        headphonesLowBattery = true
+        headphonesFinish = .black
     }
 
     /// A price or total, or dots when money is hidden.

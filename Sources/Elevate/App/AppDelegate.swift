@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var screenshots: ScreenshotService?
     private var viewModel: NotchViewModel?
     private var command: CommandController?
+    private var headphones: HeadphonesService?
 
     static let updateCommand =
         "bash <(curl -fsSL https://raw.githubusercontent.com/Zebra0723/Elevate/claude/compassionate-hopper-knznkm/scripts/install-mac.sh)"
@@ -75,6 +76,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         TodoController.shared.watchForWake()
         TodoController.shared.showIfJustStarted()
         SettingsWindowController.shared.openTodo = { TodoController.shared.show(section: .today) }
+
+        // Headphones: the AirPods-style card when they connect.
+        let headphones = HeadphonesService()
+        self.headphones = headphones
+        headphones.onConnect = { [weak viewModel] device in viewModel?.headphonesConnected(device) }
+        headphones.onBattery = { [weak viewModel] device in viewModel?.headphonesBattery(device) }
+        headphones.onDisconnect = { [weak viewModel] device in viewModel?.headphonesDisconnected(device) }
+        headphones.onLowBattery = { [weak viewModel] device in viewModel?.headphonesLow(device) }
+        if AppSettings.shared.headphonesPopups { headphones.start() }
+        SettingsWindowController.shared.headphones = headphones
+        SettingsWindowController.shared.testHeadphones = { [weak viewModel, weak headphones] in
+            viewModel?.testHeadphones(headphones?.first)
+        }
 
         setUpStatusItem()
     }

@@ -124,6 +124,7 @@ struct AlertView: View {
         case .tennisFailure(let run): return run.name
         case .screenshot: return "Screenshot"
         case .todo(let todo): return todo.title
+        case .headphones(let info): return info.name
         }
     }
 
@@ -138,12 +139,14 @@ struct AlertView: View {
         case .tennisPicks, .tennisFailure: return "tennisball.fill"
         case .screenshot: return "camera.viewfinder"
         case .todo: return "checklist"
+        case .headphones: return "headphones"
         }
     }
 
     private var percent: Int {
         switch alert {
         case .pluggedIn(let value), .unplugged(let value), .lowBattery(let value): return value
+        case .headphones(let info): return info.battery ?? 100
         case .fullyCharged, .nowPlaying, .newOrder, .orderReminder, .tennisPicks, .tennisFailure, .screenshot, .todo: return 100
         }
     }
@@ -160,7 +163,7 @@ struct AlertView: View {
         case .pluggedIn, .fullyCharged: return .green
         case .unplugged: return .white
         case .lowBattery: return .red
-        case .nowPlaying, .newOrder, .orderReminder, .tennisPicks, .tennisFailure, .screenshot, .todo: return .white
+        case .nowPlaying, .newOrder, .orderReminder, .tennisPicks, .tennisFailure, .screenshot, .todo, .headphones: return .white
         }
     }
 }

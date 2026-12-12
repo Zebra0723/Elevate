@@ -18,6 +18,10 @@ final class SettingsWindowController {
     var openCommand: (@MainActor () -> Void)?
     /// Opens the To-Do panel.
     var openTodo: (@MainActor () -> Void)?
+    /// The app's live headphones watcher, for the status line.
+    var headphones: HeadphonesService?
+    /// Shows the headphones card, for "Test".
+    var testHeadphones: (@MainActor () -> Void)?
     private var window: NSWindow?
 
     func show() {
@@ -53,6 +57,7 @@ enum PreviewState: String, CaseIterable, Identifiable {
     case tennis
     case picks
     case screenshot
+    case headphones
 
     var id: String { rawValue }
 
@@ -67,6 +72,7 @@ enum PreviewState: String, CaseIterable, Identifiable {
         case .tennis: return "Tennis"
         case .picks: return "New picks"
         case .screenshot: return "Screenshot"
+        case .headphones: return "Headphones"
         }
     }
 }
@@ -137,6 +143,13 @@ final class NotchPreviewModel: ObservableObject {
             if let shot = screenshots.recent.first {
                 viewModel.applyPreview(alert: .screenshot(shot), music: true)
             }
+        case .headphones:
+            viewModel.applyPreview(alert: .headphones(HeadphonesAlert(
+                address: "preview",
+                name: "Bose QC Headphones",
+                battery: 80,
+                kind: .connected
+            )), music: true)
         }
     }
 }
@@ -368,6 +381,37 @@ struct SettingsView: View {
                     Text("To-Do")
                 } footer: {
                     Text("Your to-do list opens by itself when you wake or unlock your Mac (not more than once every two minutes), and from the menu bar or Elevate Command (type “todo”). Add things in plain English: “call mum tomorrow 5pm”, “dentist 20 Dec 3:30pm”, “gym every weekday 7am”. Add ! !! or !!! for priority and #name for a list. To-dos with a time pop out of the notch when they're due. Saved on this Mac in Application Support/Elevate.")
+                }
+
+                Section {
+                    Toggle("Show when headphones connect", isOn: Binding(
+                        get: { settings.headphonesPopups },
+                        set: { on in
+                            settings.headphonesPopups = on
+                            if on {
+                                SettingsWindowController.shared.headphones?.start()
+                            } else {
+                                SettingsWindowController.shared.headphones?.stop()
+                            }
+                        }
+                    ))
+                    Toggle("Show when they disconnect", isOn: $settings.headphonesDisconnect)
+                        .disabled(!settings.headphonesPopups)
+                    Toggle("Warn when the battery gets to 20% and 10%", isOn: $settings.headphonesLowBattery)
+                        .disabled(!settings.headphonesPopups)
+                    Picker("Colour", selection: $settings.headphonesFinish) {
+                        ForEach(HeadphonesFinish.allCases) { finish in
+                            Text(finish.label).tag(finish)
+                        }
+                    }
+                    HeadphonesStatusRow(
+                        service: SettingsWindowController.shared.headphones,
+                        test: SettingsWindowController.shared.testHeadphones
+                    )
+                } header: {
+                    Text("Headphones")
+                } footer: {
+                    Text("When your Bose (or any Bluetooth headphones) connect, the notch drops down like AirPods do on iPhone: your headphones spin in, with their name and a battery ring. The battery shows if your headphones tell macOS it, as in the Bluetooth menu; it can take a few seconds to appear. macOS asks once to let Elevate use Bluetooth.")
                 }
 
                 Section {

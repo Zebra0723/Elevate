@@ -40,7 +40,8 @@ Key: [x] done · [ ] planned · (P) needs a macOS permission · (R) relies on pr
 - [x] Charging, unplugged, fully charged, low battery
 - [ ] Live charging wattage
 - [ ] Volume, brightness and keyboard backlight HUDs replacing the system ones (P, R)
-- [ ] Bluetooth / AirPods connected, with battery levels; AirPods listening mode
+- [x] Headphones connected card (spinning 3D headphones, name, battery ring), disconnected and low battery cards
+- [ ] AirPods left/right/case batteries and listening mode
 - [ ] Wi-Fi, Personal Hotspot and offline HUDs
 - [ ] Focus mode changes
 - [ ] Screen recording indicator with stop button

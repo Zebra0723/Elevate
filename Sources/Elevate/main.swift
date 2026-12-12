@@ -44,6 +44,14 @@ MainActor.assumeIsolated {
         exit(report.failed == 0 ? 0 : 1)
     }
 
+    // `Elevate --headphones-report` checks reading headphone batteries and
+    // the low-battery warnings, without touching Bluetooth.
+    if args.contains("--headphones-report") {
+        let report = HeadphonesReport.text()
+        print(report.text)
+        exit(report.failed == 0 ? 0 : 1)
+    }
+
     // `Elevate --lyrics-report <artist> <title> [album] [seconds]` looks a
     // song up on LRCLIB and prints what was found (not the words).
     if let flag = args.firstIndex(of: "--lyrics-report") {

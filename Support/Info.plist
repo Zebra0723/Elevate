@@ -20,6 +20,8 @@
 	<string>__VERSION__</string>
 	<key>CFBundleVersion</key>
 	<string>__BUILD__</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Elevate shows your headphones and their battery in the notch when they connect.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Elevate controls Spotify's playback from the notch.</string>
 	<key>LSMinimumSystemVersion</key>

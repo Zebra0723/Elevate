@@ -103,6 +103,14 @@ jobs:
           set -o pipefail
           build/Elevate.app/Contents/MacOS/Elevate --todo-report --now 2026-12-10T14:00:00Z | tee snapshots/todo-report.txt
 
+      - name: Check headphones battery reading
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          mkdir -p snapshots
+          set -o pipefail
+          build/Elevate.app/Contents/MacOS/Elevate --headphones-report | tee snapshots/headphones-report.txt
+
       - name: Check lyrics lookups
         continue-on-error: true
         timeout-minutes: 2
