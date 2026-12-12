@@ -38,9 +38,9 @@ enum HeadphonesFinish: String, CaseIterable, Identifiable {
         switch self {
         case .black:
             return HeadphonesColours(
-                shell: RGB(0.25, 0.25, 0.27), cushion: RGB(0.16, 0.16, 0.17),
-                band: RGB(0.24, 0.24, 0.26), pad: RGB(0.15, 0.15, 0.16),
-                metal: RGB(0.62, 0.63, 0.66), rim: 0.22
+                shell: RGB(0.30, 0.30, 0.32), cushion: RGB(0.19, 0.19, 0.20),
+                band: RGB(0.30, 0.30, 0.32), pad: RGB(0.18, 0.18, 0.19),
+                metal: RGB(0.64, 0.65, 0.68), rim: 0.26
             )
         case .whiteSmoke:
             return HeadphonesColours(
@@ -366,7 +366,7 @@ struct HeadphonesRenderer {
     private let cupT = 0.14
     private let bandY = 0.02
     private let bandH = 0.86
-    private let segments = 30
+    private let segments = 56
 
     func draw(in context: inout GraphicsContext, size: CGSize) {
         let unit = Double(min(size.width, size.height)) / 2
@@ -602,6 +602,15 @@ struct HeadphonesRenderer {
         drawFace([innerA, innerB, innerC, innerD], normal: Point3(x: -n.x, y: -n.y, z: 0), colour: inside, in: &context, frame: frame)
         drawFace([outerA, outerB, innerB, innerA], normal: Point3(x: 0, y: 0, z: 1), colour: sides, dim: 0.85, in: &context, frame: frame)
         drawFace([outerD, outerC, innerC, innerD], normal: Point3(x: 0, y: 0, z: -1), colour: sides, dim: 0.85, in: &context, frame: frame)
+
+        // A thin highlight along the band's top edge nearest us, so dark
+        // headphones still read against the black notch.
+        guard !slider, rotate(n).z > -0.2 else { return }
+        let frontFacing = rotate(Point3(x: 0, y: 0, z: 1)).z > 0
+        var edge = Path()
+        edge.move(to: project(rotate(frontFacing ? outerA : outerD), frame))
+        edge.addLine(to: project(rotate(frontFacing ? outerB : outerC), frame))
+        context.stroke(edge, with: .color(Color.white.opacity(colours.rim * 0.9)), lineWidth: 0.7)
     }
 
     /// One flat face of the band, if it faces us.
