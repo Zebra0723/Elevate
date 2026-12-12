@@ -399,7 +399,8 @@ struct SettingsView: View {
                         .disabled(!settings.headphonesPopups)
                     Toggle("Warn when the battery gets to 20% and 10%", isOn: $settings.headphonesLowBattery)
                         .disabled(!settings.headphonesPopups)
-                    Picker("Colour", selection: $settings.headphonesFinish) {
+                    HeadphonesPictureRow()
+                    Picker("Drawing colour", selection: $settings.headphonesFinish) {
                         ForEach(HeadphonesFinish.allCases) { finish in
                             Text(finish.label).tag(finish)
                         }
@@ -411,7 +412,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Headphones")
                 } footer: {
-                    Text("When your Bose (or any Bluetooth headphones) connect, the notch drops down like AirPods do on iPhone: your headphones spin in, with their name and a battery ring. The battery shows if your headphones tell macOS it, as in the Bluetooth menu; it can take a few seconds to appear. macOS asks once to let Elevate use Bluetooth.")
+                    Text("When your Bose (or any Bluetooth headphones) connect, the notch drops down like AirPods do on iPhone: your headphones spin in, with their name and a battery ring. For the real thing, click Choose Photo… and pick a picture of your headphones (one you took, or one saved from the maker's website): Elevate cuts out the background on this Mac and keeps it in Application Support/Elevate. The battery shows if your headphones tell macOS it, as in the Bluetooth menu; it can take a few seconds to appear. macOS asks once to let Elevate use Bluetooth.")
                 }
 
                 Section {

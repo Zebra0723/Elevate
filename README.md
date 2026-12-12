@@ -27,7 +27,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Screenshots: status, pop-ups on or off, Screenshots tab on or off
 - Elevate Command: shortcut (fn Space, ⌥ Space, ⌃ Space, ⌥⌘ Space or off), status, Try It
 - To-Do: open when your Mac wakes up, notch reminders when a to-do is due, Open To-Do
-- Headphones: connect card on or off, disconnect card, low battery warnings, colour of the drawn headphones (Black, White Smoke, Blue, Green, Sand), what's connected, Test
+- Headphones: connect card on or off, disconnect card, low battery warnings, picture (Choose Photo… cuts out a photo of your own headphones, or use the drawing), colour of the drawn headphones (Black, White Smoke, Blue, Green, Sand), what's connected, Test
 - Apple Intelligence: status, ask from Elevate Command on or off, work on selected text on or off
 
 ## What works now
@@ -39,7 +39,7 @@ Open it from the menu bar icon or the gear in the open notch. A live preview at 
 - Live lyrics: while a song plays, the line being sung shows just under the notch, each new line rising in as the last floats away. Open the notch and the lyrics scroll beside the player in place of the clock. They come from [LRCLIB](https://lrclib.net), a free, open lyrics database, and found lyrics are remembered so each song is looked up once. Songs without synced lyrics just show the music as before.
 - Album art glides between the small, pop-up and open notch; the open notch glows softly in the album's colour.
 - Charging, unplugged, fully charged and low battery pop-ups.
-- Headphones: connect your Bose (or any Bluetooth headphones) and the notch drops into a card like AirPods on iPhone. A 3D drawing of the headphones spins in and keeps turning, with their name, "Connected" and a battery ring that fills to the level (red at 20% or below). A small card says when they disconnect, and another when their battery reaches 20% and 10%. The battery is the one macOS shows in the Bluetooth menu, read from the device or from System Information; it can take a few seconds after connecting. macOS asks once to let Elevate use Bluetooth.
+- Headphones: connect your Bose (or any Bluetooth headphones) and the notch drops into a card like AirPods on iPhone. A 3D drawing of the headphones spins in and keeps turning, with their name, "Connected" and a battery ring that fills to the level (red at 20% or below). Customise → Headphones → Choose Photo… swaps the drawing for a photo of your own headphones (one you took, or one saved from the maker's site): Elevate lifts them off the background on your Mac, like Photos does, and the photo spins in and sways in 3D. A small card says when they disconnect, and another when their battery reaches 20% and 10%. The battery is the one macOS shows in the Bluetooth menu, read from the device or from System Information; it can take a few seconds after connecting. macOS asks once to let Elevate use Bluetooth.
 - Only one notch app at a time: the installer quits boring.notch, Atoll, NotchNook, Alcove, DynamicNotch, NotchDrop, MewNotch, NotchFree, Dynamic Lake, MediaMate and Notchmeister, and Elevate quits them whenever they start (switch off in Customise).
 - Clock and date in the open notch, battery level in its header.
 - Screenshots: take one and it pops into the notch. Drag it straight into Messages, Discord, Mail or Finder, or click it to copy. The Screenshots tab keeps the last few (right-click for Copy Text, Explain with Apple Intelligence, Ask Claude About It, Open, Show in Finder, Move to Trash). Copy Text reads the words in the screenshot on your Mac, with Apple's Vision framework. Elevate watches the folder macOS saves screenshots to, so macOS asks once to let it see that folder (the Desktop by default). Tip: switch off Show Floating Thumbnail in ⇧⌘5 → Options and they pop up straight away instead of after a few seconds.
@@ -152,6 +152,7 @@ The token is kept in your login Keychain. If you're signed in to the GitHub CLI 
 | `Services/LyricsData.swift` | Reads LRC lyrics and LRCLIB's replies |
 | `Services/BatteryService.swift` | Battery level and charging events |
 | `Services/HeadphonesService.swift` | Bluetooth headphones connecting and disconnecting, and their battery |
+| `Services/HeadphonesPhoto.swift` | Your own headphones photo: picking it, cutting out the background (Vision), saving it |
 | `Views/HeadphonesViews.swift` | The headphones card, its battery ring, and the 3D headphones drawing |
 | `Support/HeadphonesReport.swift` | `Elevate --headphones-report`: CI's check of the battery reading and warnings |
 | `Services/NotchAppGuard.swift` | Quits other notch apps |

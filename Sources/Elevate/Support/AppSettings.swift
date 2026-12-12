@@ -94,6 +94,7 @@ final class AppSettings: ObservableObject {
         static let headphonesDisconnect = "headphonesDisconnect"
         static let headphonesLowBattery = "headphonesLowBattery"
         static let headphonesFinish = "headphonesFinish"
+        static let headphonesUsePhoto = "headphonesUsePhoto"
     }
 
     private var defaults: UserDefaults { .standard }
@@ -193,6 +194,8 @@ final class AppSettings: ObservableObject {
     @Published var headphonesLowBattery: Bool { didSet { defaults.set(headphonesLowBattery, forKey: Key.headphonesLowBattery) } }
     /// The colour the headphones are drawn in.
     @Published var headphonesFinish: HeadphonesFinish { didSet { defaults.set(headphonesFinish.rawValue, forKey: Key.headphonesFinish) } }
+    /// Show your own photo (Customise → Choose Photo) instead of the drawing.
+    @Published var headphonesUsePhoto: Bool { didSet { defaults.set(headphonesUsePhoto, forKey: Key.headphonesUsePhoto) } }
 
     static let defaultAccent = Color(red: 0.55, green: 0.45, blue: 1.0)
 
@@ -238,6 +241,7 @@ final class AppSettings: ObservableObject {
         headphonesDisconnect = d.object(forKey: Key.headphonesDisconnect) as? Bool ?? true
         headphonesLowBattery = d.object(forKey: Key.headphonesLowBattery) as? Bool ?? true
         headphonesFinish = HeadphonesFinish(rawValue: d.string(forKey: Key.headphonesFinish) ?? "") ?? .black
+        headphonesUsePhoto = d.object(forKey: Key.headphonesUsePhoto) as? Bool ?? true
     }
 
     func resetToDefaults() {
@@ -281,6 +285,7 @@ final class AppSettings: ObservableObject {
         headphonesDisconnect = true
         headphonesLowBattery = true
         headphonesFinish = .black
+        headphonesUsePhoto = true
     }
 
     /// A price or total, or dots when money is hidden.

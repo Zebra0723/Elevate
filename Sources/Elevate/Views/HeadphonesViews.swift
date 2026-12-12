@@ -116,6 +116,17 @@ enum HeadphonesSpin {
         let t = max(0, t)
         return rest + 34 * t - 360 * exp(-3.2 * t)
     }
+
+    /// A flat photo can't go all the way round, so it spins in (showing
+    /// its mirror image halfway, like a card) and then sways side to side.
+    static let photoRest = -16.0
+
+    static func photoAngle(at t: Double) -> Double {
+        let t = max(0, t)
+        let spin = 360 * exp(-3.4 * t)
+        let sway = 20 * sin(1.7 * t - 0.6) * (1 - exp(-1.6 * t))
+        return spin + sway
+    }
 }
 
 /// "Bose QC Headphones · 80%" and a Test button, in Customise.
@@ -156,6 +167,52 @@ private struct HeadphonesStatusText: View {
     }
 }
 
+/// The picture used on the card: the drawing, or your photo with
+/// Choose Photo, Remove and what happened to it.
+struct HeadphonesPictureRow: View {
+    @ObservedObject var settings = AppSettings.shared
+    @ObservedObject var photo = HeadphonesPhoto.shared
+
+    var body: some View {
+        LabeledContent("Picture") {
+            HStack(spacing: 10) {
+                if photo.isWorking {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Cutting out…")
+                        .foregroundStyle(.secondary)
+                } else if let picture = photo.image {
+                    Image(nsImage: picture)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 34, height: 34)
+                    Picker("", selection: $settings.headphonesUsePhoto) {
+                        Text("Photo").tag(true)
+                        Text("Drawing").tag(false)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 150)
+                } else {
+                    Text("Drawing")
+                        .foregroundStyle(.secondary)
+                }
+                Button(photo.image == nil ? "Choose Photo…" : "Change…") { photo.choose() }
+                    .disabled(photo.isWorking)
+                if photo.image != nil {
+                    Button("Remove") { photo.remove() }
+                        .disabled(photo.isWorking)
+                }
+            }
+        }
+        if let message = photo.message {
+            Text(message)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 // MARK: - The card
 
 /// The notch dropped into a card, like AirPods on iPhone: the headphones
@@ -164,6 +221,7 @@ struct HeadphonesPopView: View {
     @ObservedObject var viewModel: NotchViewModel
     let info: HeadphonesAlert
     @ObservedObject var settings = AppSettings.shared
+    @ObservedObject var photo = HeadphonesPhoto.shared
 
     var body: some View {
         let size = viewModel.bodySize
@@ -190,12 +248,21 @@ struct HeadphonesPopView: View {
         }
     }
 
+    @ViewBuilder
     private var artwork: some View {
-        HeadphonesArt(
-            finish: settings.headphonesFinish,
-            spins: info.kind != .disconnected,
-            dim: info.kind == .disconnected
-        )
+        if settings.headphonesUsePhoto, let picture = photo.image {
+            HeadphonesPhotoArt(
+                image: picture,
+                spins: info.kind != .disconnected,
+                dim: info.kind == .disconnected
+            )
+        } else {
+            HeadphonesArt(
+                finish: settings.headphonesFinish,
+                spins: info.kind != .disconnected,
+                dim: info.kind == .disconnected
+            )
+        }
     }
 
     @ViewBuilder
@@ -318,6 +385,58 @@ struct HeadphonesArt: View {
         }
         .saturation(dim ? 0 : 1)
         .opacity(dim ? 0.5 : 1)
+    }
+}
+
+/// Your own photo of your headphones, turning in 3D.
+struct HeadphonesPhotoArt: View {
+    let image: NSImage
+    var spins = true
+    var dim = false
+    /// A fixed angle in degrees instead of moving.
+    var angle: Double?
+    @State private var start = Date()
+
+    var body: some View {
+        Group {
+            if let angle {
+                HeadphonesPhotoFrame(image: image, angle: angle)
+            } else if spins && !HeadphonesMotion.still {
+                TimelineView(.animation) { context in
+                    HeadphonesPhotoFrame(image: image, angle: HeadphonesSpin.photoAngle(at: context.date.timeIntervalSince(start)))
+                }
+            } else {
+                HeadphonesPhotoFrame(image: image, angle: HeadphonesSpin.photoRest)
+            }
+        }
+        .saturation(dim ? 0 : 1)
+        .opacity(dim ? 0.5 : 1)
+    }
+}
+
+struct HeadphonesPhotoFrame: View {
+    let image: NSImage
+    let angle: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            ZStack {
+                Ellipse()
+                    .fill(Color.white.opacity(0.10))
+                    .frame(width: side * 0.72, height: side * 0.11)
+                    .blur(radius: side * 0.05)
+                    .offset(y: side * 0.42)
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: side * 0.9, height: side * 0.9)
+                    .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+                    .shadow(color: Color.black.opacity(0.55), radius: side * 0.04, y: side * 0.03)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
     }
 }
 

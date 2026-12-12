@@ -194,7 +194,7 @@ enum SnapshotRenderer {
         renderCommand(notch: viewModel, to: directory)
         renderSettingsWindow(to: directory)
         renderTodo(to: directory)
-        renderHeadphones(to: directory)
+        renderHeadphones(notch: viewModel, to: directory)
     }
 
     /// Elevate Command over a wallpaper, drawn through AppKit so the search
@@ -487,7 +487,64 @@ private struct SnapshotScene: View {
 extension SnapshotRenderer {
     /// The drawn headphones turning round, in every colour, so the 3D can be
     /// checked: one row per colour, one column per angle.
-    fileprivate static func renderHeadphones(to directory: URL) {
+    fileprivate static func renderHeadphones(notch viewModel: NotchViewModel, to directory: URL) {
+        renderTurntable(to: directory)
+        renderPhoto(notch: viewModel, to: directory)
+    }
+
+    /// Choose Photo: a pretend photo (the drawing on a light backdrop) is
+    /// cut out with Vision, then shown on the card. Writes what happened to
+    /// headphones-photo.txt.
+    private static func renderPhoto(notch viewModel: NotchViewModel, to directory: URL) {
+        let backdrop = ZStack {
+            LinearGradient(colors: [Color(white: 0.93), Color(white: 0.76)], startPoint: .top, endPoint: .bottom)
+            HeadphonesArt(finish: .black, angle: -30)
+                .padding(50)
+        }
+        .frame(width: 640, height: 480)
+        let photoRenderer = ImageRenderer(content: backdrop)
+        photoRenderer.scale = 1
+        guard let photo = photoRenderer.cgImage, let photoPNG = HeadphonesPhoto.pngData(photo) else {
+            print("snapshot 17f-photo-before: failed to render")
+            return
+        }
+        let photoURL = directory.appendingPathComponent("17f-photo-before.png")
+        try? photoPNG.write(to: photoURL)
+
+        let cut = HeadphonesPhoto.cutOut(photoURL)
+        let line: String
+        if let cut {
+            line = "cut out: background removed \(cut.removedBackground ? "yes" : "no"), \(cut.width)x\(cut.height) from 640x480"
+            try? cut.png.write(to: directory.appendingPathComponent("17g-photo-cut-out.png"))
+        } else {
+            line = "cut out: couldn't read the photo"
+        }
+        print("headphones photo \(line)")
+        try? (line + "\n").write(to: directory.appendingPathComponent("headphones-photo.txt"), atomically: true, encoding: .utf8)
+
+        let picture = cut.flatMap { NSImage(data: $0.png) } ?? NSImage(cgImage: photo, size: NSSize(width: 640, height: 480))
+        let settings = AppSettings.shared
+        let usedPhoto = settings.headphonesUsePhoto
+        settings.headphonesUsePhoto = true
+        HeadphonesPhoto.shared.setPreview(picture)
+        viewModel.applyPreview(alert: .headphones(HeadphonesAlert(
+            address: "sample", name: "Bose QC Headphones", battery: 80, kind: .connected
+        )), music: true)
+        let renderer = ImageRenderer(content: SnapshotScene(viewModel: viewModel))
+        renderer.scale = 2
+        if let image = renderer.nsImage,
+           let tiff = image.tiffRepresentation,
+           let bitmap = NSBitmapImageRep(data: tiff),
+           let png = bitmap.representation(using: .png, properties: [:]) {
+            write(png, named: "17h-headphones-photo", in: directory)
+        } else {
+            print("snapshot 17h-headphones-photo: failed to render")
+        }
+        HeadphonesPhoto.shared.setPreview(nil)
+        settings.headphonesUsePhoto = usedPhoto
+    }
+
+    private static func renderTurntable(to directory: URL) {
         let angles: [Double] = [-36, 0, 45, 90, 135, 180, 225, 300]
         let sheet = VStack(spacing: 6) {
             ForEach(HeadphonesFinish.allCases) { finish in
